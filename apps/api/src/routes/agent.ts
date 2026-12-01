@@ -27,6 +27,7 @@ import {
 import type { AuthenticatedAgent } from '../auth/oidc.ts';
 import { findIdempotency, hashRequestBody, saveIdempotency } from '../idempotency.ts';
 import { problem } from '../problem.ts';
+import { handleAgentStream, type ListenClient } from './stream.ts';
 
 type Variables = {
   requestId: string;
@@ -126,7 +127,10 @@ function requireIdempotencyKey(raw: string | undefined): string | null {
   return raw.trim().slice(0, 256);
 }
 
-export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
+export function agentRoutes(
+  db: Db,
+  opts: { createListenClient?: () => Promise<ListenClient> } = {},
+): Hono<{ Variables: Variables }> {
   const app = new Hono<{ Variables: Variables }>();
 
   app.get('/me', (c) => {
@@ -550,6 +554,16 @@ export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
       mark_all_read: Boolean(body.mark_all_read),
     });
     return c.json({ updated });
+  });
+
+  app.get('/stream', async (c) => {
+    if (!opts.createListenClient) {
+      return problem(c, 503, 'Service Unavailable', 'SSE listen client is not configured');
+    }
+    return handleAgentStream(c, {
+      db,
+      createListenClient: opts.createListenClient,
+    });
   });
 
   return app;

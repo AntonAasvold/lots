@@ -35,13 +35,25 @@ export async function insertNotification(
   );
   const row = rows[0];
   if (!row) throw new Error('notification insert returned no row');
-  return {
+
+  const notification = {
     id: String(row.id),
     ticket_id: String(row.ticket_id),
     type: String(row.type),
     read_at: row.read_at ? new Date(String(row.read_at)).toISOString() : null,
     created_at: new Date(String(row.created_at)).toISOString(),
   };
+
+  await client.query(`select pg_notify('agent_notification', $1)`, [
+    JSON.stringify({
+      id: notification.id,
+      agent_id: input.agent_id,
+      ticket_id: notification.ticket_id,
+      type: notification.type,
+    }),
+  ]);
+
+  return notification;
 }
 
 export async function listNotificationsForAgent(

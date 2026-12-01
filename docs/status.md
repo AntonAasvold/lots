@@ -2,13 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 19)
+## 2026-12-01 (pass 20)
 
 **Gjort**
-- F2-05: `GET /customers` (sök/cursor), `GET /customers/{id}` med synliga ärenden, `GET/PATCH /notifications` (WRK-06). Tilldelning skapar notis till mottagaren.
+- F2-06: `GET /agent/v1/stream` (SSE) via Postgres `LISTEN/NOTIFY` på `ticket_changed` och `agent_notification`, filtrerat med `canReadTicket` / agent-id. Fas 2 klar i kod (PR:er att merga).
 
 **Nästa steg**
-1. F2-06: SSE `GET /stream` via LISTEN/NOTIFY.
+1. Merga öppna PR:er F2-01…F2-06 (och tidigare om de fortfarande är öppna).
+2. F3-01: handläggarapp-skal med OIDC PKCE.
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra.

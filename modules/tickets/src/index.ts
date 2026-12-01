@@ -39,6 +39,7 @@ export {
 } from './policy.ts';
 
 export {
+  getTicketById,
   getTicketByNumber,
   listAttachmentsForTicket,
   listEventsForTicket,

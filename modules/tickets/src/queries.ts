@@ -208,6 +208,19 @@ export async function getTicketByNumber(
   return ticket;
 }
 
+export async function getTicketById(
+  client: SqlClient,
+  agent: AgentActor,
+  id: string,
+): Promise<TicketRow | null> {
+  const { rows } = await client.query(`select * from tickets.tickets where id = $1`, [id]);
+  const row = rows[0];
+  if (!row) return null;
+  const ticket = mapTicket(row);
+  if (!canReadTicket(agent, ticket)) return null;
+  return ticket;
+}
+
 export async function listTicketsForCustomer(
   client: SqlClient,
   agent: AgentActor,
