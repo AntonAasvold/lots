@@ -10,6 +10,7 @@ import './components/tk-topbar.ts';
 import './components/tk-notifications.ts';
 import './views/login-view.ts';
 import './views/queue-view.ts';
+import './components/tk-ticket-view.ts';
 import type { TkTopbar } from './components/tk-topbar.ts';
 
 type Me = {
@@ -218,9 +219,14 @@ export class TkApp extends LitElement {
           ></tk-queue-view>
         `;
       case 'ticket':
-        return this.renderPlaceholder(
-          `${sv.shell.placeholderTicket} #${matched?.params.number ?? ''}`,
-        );
+        return html`
+          <tk-ticket-view
+            .api=${this.api}
+            .store=${this.store}
+            .number=${Number(matched?.params.number ?? 0)}
+            .agentId=${this.me?.id ?? ''}
+          ></tk-ticket-view>
+        `;
       case 'ticket-new':
         return this.renderPlaceholder(sv.shell.placeholderNew);
       case 'customer':
