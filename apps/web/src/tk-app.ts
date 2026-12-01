@@ -14,6 +14,7 @@ import './views/new-ticket-view.ts';
 import './views/customer-view.ts';
 import './views/help-view.ts';
 import './views/admin-api-clients-view.ts';
+import './views/admin-webhooks-view.ts';
 import './components/tk-ticket-view.ts';
 import type { TkTopbar } from './components/tk-topbar.ts';
 import type { components } from './data/schema.d.ts';
@@ -259,6 +260,11 @@ export class TkApp extends LitElement {
             .groups=${this.me.groups ?? []}
           ></tk-admin-api-clients-view>
         `;
+      case 'admin-webhooks':
+        if (this.me?.role !== 'admin') {
+          return this.renderPlaceholder(sv.shell.unauthorized);
+        }
+        return html`<tk-admin-webhooks-view .api=${this.api}></tk-admin-webhooks-view>`;
       default:
         return html`
           <tk-queue-view

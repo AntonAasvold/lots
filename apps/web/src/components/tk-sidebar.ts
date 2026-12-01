@@ -106,6 +106,11 @@ export class TkSidebar extends LitElement {
                 label: sv.admin.apiClients.title,
                 icon: 'key',
               })}
+              ${this.navButton({
+                href: '/admin/webhooks',
+                label: sv.admin.webhooks.title,
+                icon: 'plug',
+              })}
             `
           : null}
       </nav>

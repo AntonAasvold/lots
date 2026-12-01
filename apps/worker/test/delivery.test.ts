@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import pg from 'pg';
 import { createId } from '@lots/common';
 import {
-  deliverDueWebhooksOnce,
   sendWebhookDelivery,
   verifyWebhookSignature,
   type DueWebhookDelivery,
@@ -12,6 +11,28 @@ import {
 } from '@lots/integrations';
 
 const databaseUrl = process.env.DATABASE_URL;
+
+function dueRow(input: {
+  id: string;
+  endpointId: string;
+  eventId: string;
+  attempts: number;
+  payload: DueWebhookDelivery['payload'];
+  secret: string;
+}): DueWebhookDelivery {
+  return {
+    id: input.id,
+    endpoint_id: input.endpointId,
+    event_id: input.eventId,
+    status: 'pending',
+    attempts: input.attempts,
+    next_attempt_at: new Date().toISOString(),
+    payload: input.payload,
+    url: 'https://example.com/hooks',
+    secret: input.secret,
+    endpoint_active: true,
+  };
+}
 
 test('F6-03/INT-04: delivery signs body and retries then marks failed', {
   skip: !databaseUrl,
@@ -63,8 +84,20 @@ test('F6-03/INT-04: delivery signs body and retries then marks failed', {
       [deliveryId, endpointId, eventId, JSON.stringify(payload)],
     );
 
-    const first = await deliverDueWebhooksOnce(db, { transport });
-    assert.equal(first.pending, 1);
+    // Drive sendWebhookDelivery directly so a live worker cannot race SKIP LOCKED claims.
+    const first = await sendWebhookDelivery(
+      db,
+      dueRow({
+        id: deliveryId,
+        endpointId,
+        eventId,
+        attempts: 0,
+        payload,
+        secret,
+      }),
+      { transport },
+    );
+    assert.equal(first, 'pending');
     assert.equal(posts.length, 1);
     const body = posts[0]!.body;
     const sig = posts[0]!.headers['x-signature'];
@@ -82,15 +115,21 @@ test('F6-03/INT-04: delivery signs body and retries then marks failed', {
     assert.equal(after1.rows[0]?.last_response_code, 500);
     assert.ok(after1.rows[0]?.next_attempt_at);
 
-    // Force due again and burn remaining retries (attempts 2..6 → failed).
-    for (let i = 0; i < 5; i++) {
-      await pool.query(
-        `update integrations.webhook_deliveries
-            set next_attempt_at = now() - interval '1 second'
-          where id = $1`,
-        [deliveryId],
+    // Burn remaining retries (attempts 2..6 → failed).
+    for (let attempt = 1; attempt < 6; attempt++) {
+      const result = await sendWebhookDelivery(
+        db,
+        dueRow({
+          id: deliveryId,
+          endpointId,
+          eventId,
+          attempts: attempt,
+          payload,
+          secret,
+        }),
+        { transport },
       );
-      await deliverDueWebhooksOnce(db, { transport });
+      assert.equal(result, attempt === 5 ? 'failed' : 'pending');
     }
 
     const final = await pool.query(
@@ -102,7 +141,6 @@ test('F6-03/INT-04: delivery signs body and retries then marks failed', {
     assert.equal(final.rows[0]?.next_attempt_at, null);
     assert.equal(posts.length, 6);
 
-    // Success path: send claimed-shaped delivery directly (avoids races with a live worker).
     const okId = createId('whd');
     const okEvent = createId('evt');
     const okPayload = { ...payload, id: okEvent };
@@ -112,25 +150,24 @@ test('F6-03/INT-04: delivery signs body and retries then marks failed', {
        values ($1, $2, $3, 'pending', 0, now(), $4::jsonb)`,
       [okId, endpointId, okEvent, JSON.stringify(okPayload)],
     );
-    const due: DueWebhookDelivery = {
-      id: okId,
-      endpoint_id: endpointId,
-      event_id: okEvent,
-      status: 'pending',
-      attempts: 0,
-      next_attempt_at: new Date().toISOString(),
-      payload: okPayload,
-      url: 'https://example.com/hooks',
-      secret,
-      endpoint_active: true,
-    };
     const okTransport: WebhookTransport = {
       post: async (_url, headers, body) => {
         assert.equal(verifyWebhookSignature(secret, body, headers['x-signature']!), true);
         return { status: 204 };
       },
     };
-    const result = await sendWebhookDelivery(db, due, { transport: okTransport });
+    const result = await sendWebhookDelivery(
+      db,
+      dueRow({
+        id: okId,
+        endpointId,
+        eventId: okEvent,
+        attempts: 0,
+        payload: okPayload,
+        secret,
+      }),
+      { transport: okTransport },
+    );
     assert.equal(result, 'delivered');
     const okRow = await pool.query(
       `select status, attempts from integrations.webhook_deliveries where id = $1`,
