@@ -1,10 +1,17 @@
 {
   "comment": "Font Awesome Free-ikoner som kopieras till public/icons av scripts/copy-icons.mjs. Testet icons.test.ts kräver att varje <wa-icon name> i src finns här.",
   "solid": [
+    "arrow-left",
     "arrow-right-from-bracket",
     "bell",
+    "circle-check",
+    "clock",
+    "inbox",
     "magnifying-glass",
-    "right-to-bracket"
+    "plus",
+    "right-to-bracket",
+    "user",
+    "users"
   ],
   "regular": []
 }

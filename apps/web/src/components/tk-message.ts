@@ -1,5 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/badge/badge.js';
+import '@awesome.me/webawesome/dist/components/card/card.js';
 import type { components } from '../data/schema.d.ts';
 import { sv } from '../i18n/sv.ts';
 
@@ -13,14 +15,7 @@ export class TkMessage extends LitElement {
     :host {
       display: block;
     }
-    article {
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: var(--tk-space-3) var(--tk-space-4);
-      background: var(--tk-panel);
-    }
-    :host([data-internal]) article {
-      background: color-mix(in srgb, var(--tk-accent-soft) 45%, white);
+    :host([data-internal]) wa-card {
       border-style: dashed;
     }
     .meta {
@@ -30,10 +25,7 @@ export class TkMessage extends LitElement {
       margin-bottom: var(--tk-space-2);
       color: var(--tk-ink-muted);
       font-size: 0.8rem;
-    }
-    .tag {
-      font-weight: 600;
-      color: var(--tk-accent);
+      align-items: center;
     }
     .body {
       white-space: pre-wrap;
@@ -52,14 +44,20 @@ export class TkMessage extends LitElement {
     const when = new Date(m.created_at).toLocaleString('sv-SE');
     const author = m.author_display_name || m.author_type;
     return html`
-      <article>
+      <wa-card>
         <div class="meta">
           <span>${author}</span>
-          ${m.internal ? html`<span class="tag">${sv.ticket.internal}</span>` : html`<span>${sv.ticket.public}</span>`}
+          ${m.internal
+            ? html`<wa-badge variant="brand" appearance="outlined" pill
+                >${sv.ticket.internal}</wa-badge
+              >`
+            : html`<wa-badge variant="neutral" appearance="outlined" pill
+                >${sv.ticket.public}</wa-badge
+              >`}
           <span>${when}</span>
         </div>
         <p class="body">${m.body}</p>
-      </article>
+      </wa-card>
     `;
   }
 }

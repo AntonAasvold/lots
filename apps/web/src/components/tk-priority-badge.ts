@@ -1,5 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/badge/badge.js';
+import { priorityBadgeVariant } from '../badge-variants.ts';
 import { sv } from '../i18n/sv.ts';
 
 @customElement('tk-priority-badge')
@@ -8,26 +10,19 @@ export class TkPriorityBadge extends LitElement {
 
   static styles = css`
     :host {
-      display: inline-block;
-    }
-    span {
-      display: inline-block;
-      padding: 0.1rem 0.45rem;
-      border-radius: var(--tk-radius);
-      border: 1px solid var(--tk-line);
-      background: var(--tk-paper);
-      font-size: 0.75rem;
-    }
-    :host([priority='high']) span,
-    :host([priority='urgent']) span {
-      border-color: var(--tk-danger);
-      color: var(--tk-danger);
+      display: inline-flex;
     }
   `;
 
   override render() {
     const label = sv.priority[this.priority as keyof typeof sv.priority] ?? this.priority;
-    return html`<span>${label}</span>`;
+    const appearance =
+      this.priority === 'high' || this.priority === 'urgent' ? 'accent' : 'outlined';
+    return html`
+      <wa-badge variant=${priorityBadgeVariant(this.priority)} appearance=${appearance} pill>
+        ${label}
+      </wa-badge>
+    `;
   }
 }
 

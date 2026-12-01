@@ -1,8 +1,9 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { TicketSummary } from '../data/store.ts';
-import { sv } from '../i18n/sv.ts';
 import { navigate } from '../router.ts';
+import './tk-status-badge.ts';
+import './tk-priority-badge.ts';
 
 @customElement('tk-ticket-row')
 export class TkTicketRow extends LitElement {
@@ -47,26 +48,16 @@ export class TkTicketRow extends LitElement {
       margin: 0;
       color: var(--tk-ink-muted);
       font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
     }
     .right {
       text-align: right;
       font-size: 0.8rem;
       color: var(--tk-ink-muted);
       white-space: nowrap;
-    }
-    .badge {
-      display: inline-block;
-      margin-left: 0.35rem;
-      padding: 0.1rem 0.4rem;
-      border-radius: var(--tk-radius);
-      background: var(--tk-paper);
-      border: 1px solid var(--tk-line);
-      font-size: 0.75rem;
-    }
-    .badge.high,
-    .badge.urgent {
-      border-color: var(--tk-danger);
-      color: var(--tk-danger);
     }
   `;
 
@@ -76,8 +67,6 @@ export class TkTicketRow extends LitElement {
 
   override render() {
     const t = this.ticket;
-    const statusLabel = sv.status[t.status as keyof typeof sv.status] ?? t.status;
-    const priorityLabel = sv.priority[t.priority as keyof typeof sv.priority] ?? t.priority;
     const updated = new Date(t.updated_at).toLocaleString('sv-SE', {
       month: 'short',
       day: 'numeric',
@@ -90,9 +79,9 @@ export class TkTicketRow extends LitElement {
         <span>
           <p class="subject">${t.subject}</p>
           <p class="meta">
-            ${t.customer_name || t.customer_id}
-            <span class="badge">${statusLabel}</span>
-            <span class="badge ${t.priority}">${priorityLabel}</span>
+            <span>${t.customer_name || t.customer_id}</span>
+            <tk-status-badge status=${t.status}></tk-status-badge>
+            <tk-priority-badge priority=${t.priority}></tk-priority-badge>
           </p>
         </span>
         <span class="right">${updated}</span>
