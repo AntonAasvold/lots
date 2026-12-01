@@ -17,6 +17,7 @@
     "@lots/customers": "^0.1.0",
     "@lots/identity": "^0.1.0",
     "@lots/integrations": "^0.1.0",
+    "@lots/storage": "^0.1.0",
     "@lots/tickets": "^0.1.0",
     "hono": "^4.11.1",
     "jose": "^6.2.19",

@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { objectStoreFromEnv } from '@lots/storage';
 import pg from 'pg';
 import { createApp } from './app.ts';
 import { createJwks } from './auth/oidc.ts';
@@ -25,6 +26,11 @@ const pool = new pg.Pool({ connectionString: databaseUrl });
 const sql = {
   query: (text: string, params?: unknown[]) => pool.query(text, params),
 };
+const storage = objectStoreFromEnv(process.env);
+if (!storage) {
+  log('warn', 'object storage not configured; attachment uploads will return 503');
+}
+
 const app = createApp({
   ping: pingFromDatabaseUrl(databaseUrl),
   oidc: {
@@ -38,6 +44,7 @@ const app = createApp({
     },
   },
   integrations: { db: sql },
+  storage: storage ?? undefined,
   docsDefaultApiKey: process.env.DOCS_DEFAULT_API_KEY,
 });
 

@@ -23,11 +23,17 @@ import {
   type UpdateTicketInput,
 } from '@lots/tickets';
 import type { SqlClient } from '@lots/integrations';
+import type { ObjectStore } from '@lots/storage';
 import { requireScope, type AuthenticatedApiClient } from '../auth/api-key.ts';
 import {
   requireIdempotencyKeyMiddleware,
   respondIdempotent,
 } from '../auth/integrations-idempotency.ts';
+import {
+  AttachmentValidationError,
+  createAttachmentUpload,
+  withSignedDownloadUrls,
+} from '../attachments.ts';
 import { problem } from '../problem.ts';
 
 type Variables = {
@@ -106,8 +112,29 @@ async function ticketSummary(db: Db, ticket: TicketRow) {
   };
 }
 
-async function ticketDetail(db: Db, ticket: TicketRow, actor: IntegrationActor) {
-  const [summary, messages, attachments] = await Promise.all([
+function publicAttachments(
+  rows: Awaited<ReturnType<typeof listAttachmentsForTicket>>,
+) {
+  return rows.map((row) => ({
+    id: row.id,
+    ticket_id: row.ticket_id,
+    message_id: row.message_id,
+    filename: row.filename,
+    mime_type: row.mime_type,
+    size_bytes: row.size_bytes,
+    status: row.status,
+    download_url: row.download_url,
+    created_at: row.created_at,
+  }));
+}
+
+async function ticketDetail(
+  db: Db,
+  ticket: TicketRow,
+  actor: IntegrationActor,
+  store?: ObjectStore,
+) {
+  const [summary, messages, attachmentsRaw] = await Promise.all([
     ticketSummary(db, ticket),
     listMessagesForTicket(db, ticket.id),
     listAttachmentsForTicket(db, ticket.id),
@@ -115,6 +142,7 @@ async function ticketDetail(db: Db, ticket: TicketRow, actor: IntegrationActor) 
   const visibleMessages = canReadInternalMessages(actor)
     ? messages
     : messages.filter((m) => !m.internal);
+  const attachments = publicAttachments(await withSignedDownloadUrls(store, attachmentsRaw));
   return {
     ...summary,
     description: ticket.description ?? '',
@@ -127,10 +155,14 @@ async function ticketDetail(db: Db, ticket: TicketRow, actor: IntegrationActor) 
 }
 
 /**
- * Authenticated integrations surface (F4-02 whoami, F4-03 idempotency, F4-04 tickets).
+ * Authenticated integrations surface (F4-02–F4-05).
  */
-export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
+export function integrationRoutes(
+  db: Db,
+  opts: { storage?: ObjectStore } = {},
+): Hono<{ Variables: Variables }> {
   const app = new Hono<{ Variables: Variables }>();
+  const storage = opts.storage;
 
   app.use('*', requireIdempotencyKeyMiddleware());
 
@@ -216,7 +248,7 @@ export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
         if (ticketExternalRef) {
           const existing = await findTicketByExternalRef(db, client.id, ticketExternalRef);
           if (existing) {
-            return { status: 200, body: await ticketDetail(db, existing, actor) };
+            return { status: 200, body: await ticketDetail(db, existing, actor, storage) };
           }
         }
 
@@ -248,12 +280,12 @@ export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
 
           const ticket = await getTicketForIntegration(db, actor, created.id);
           if (!ticket) throw new Error('created ticket not readable');
-          return { status: 201, body: await ticketDetail(db, ticket, actor) };
+          return { status: 201, body: await ticketDetail(db, ticket, actor, storage) };
         } catch (err) {
           if (ticketExternalRef && isPgUniqueViolation(err)) {
             const existing = await findTicketByExternalRef(db, client.id, ticketExternalRef);
             if (existing) {
-              return { status: 200, body: await ticketDetail(db, existing, actor) };
+              return { status: 200, body: await ticketDetail(db, existing, actor, storage) };
             }
           }
           throw err;
@@ -266,7 +298,7 @@ export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
     const actor = asIntegrationActor(c.get('apiClient'));
     const ticket = await getTicketForIntegration(db, actor, c.req.param('id'));
     if (!ticket) return problem(c, 404, 'Not found');
-    return c.json(await ticketDetail(db, ticket, actor));
+    return c.json(await ticketDetail(db, ticket, actor, storage));
   });
 
   app.patch('/tickets/:id', requireScope('tickets:write'), async (c) => {
@@ -340,7 +372,7 @@ export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
 
     const updated = await getTicketForIntegration(db, actor, ticket.id);
     if (!updated) return problem(c, 404, 'Not found');
-    return c.json(await ticketDetail(db, updated, actor));
+    return c.json(await ticketDetail(db, updated, actor, storage));
   });
 
   app.post('/tickets/:id/messages', requireScope('tickets:write'), async (c) => {
@@ -425,6 +457,63 @@ export function integrationRoutes(db: Db): Hono<{ Variables: Variables }> {
     }).catch((err: unknown) => {
       if (err instanceof Error && (err as Error & { code?: string }).code === 'conflict') {
         return problem(c, 409, 'Conflict', err.message);
+      }
+      throw err;
+    });
+  });
+
+  app.post('/tickets/:id/attachments', requireScope('tickets:write'), async (c) => {
+    const client = c.get('apiClient');
+    const actor = asIntegrationActor(client);
+    const ticketId = c.req.param('id');
+    if (!storage) {
+      return problem(c, 503, 'Service Unavailable', 'Object storage is not configured');
+    }
+
+    const ticket = await getTicketForIntegration(db, actor, ticketId);
+    if (!ticket || !canUpdateTicket(actor, ticket)) {
+      return problem(c, 404, 'Not found');
+    }
+
+    const body = (await c.req.json().catch(() => null)) as {
+      filename?: string;
+      mime_type?: string;
+      size_bytes?: number;
+      message_id?: string;
+    } | null;
+    if (!body) return problem(c, 422, 'Unprocessable Entity', 'body is required');
+
+    return respondIdempotent(c, {
+      db,
+      body: { ticket_id: ticketId, ...body },
+      run: async () => {
+        try {
+          const upload = await createAttachmentUpload({
+            db,
+            store: storage,
+            ticketId: ticket.id,
+            body,
+            uploadedByType: 'integration',
+            actorId: client.id,
+          });
+          return { status: 201, body: upload };
+        } catch (err) {
+          if (err instanceof AttachmentValidationError) {
+            const coded = new Error(err.message);
+            (coded as Error & { code: string }).code = err.message.startsWith('File too large')
+              ? 'payload_too_large'
+              : 'validation';
+            throw coded;
+          }
+          throw err;
+        }
+      },
+    }).catch((err: unknown) => {
+      if (err instanceof Error && (err as Error & { code?: string }).code === 'payload_too_large') {
+        return problem(c, 413, 'Payload Too Large', err.message);
+      }
+      if (err instanceof Error && (err as Error & { code?: string }).code === 'validation') {
+        return problem(c, 422, 'Unprocessable Entity', err.message);
       }
       throw err;
     });

@@ -261,9 +261,25 @@ export async function listMessagesForTicket(client: SqlClient, ticketId: string)
   }));
 }
 
-export async function listAttachmentsForTicket(client: SqlClient, ticketId: string) {
+export type AttachmentRow = {
+  id: string;
+  ticket_id: string;
+  message_id: string | null;
+  storage_key: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  status: string;
+  download_url: string | null;
+  created_at: string;
+};
+
+export async function listAttachmentsForTicket(
+  client: SqlClient,
+  ticketId: string,
+): Promise<AttachmentRow[]> {
   const { rows } = await client.query(
-    `select id, ticket_id, message_id, filename, mime_type, size_bytes, status, created_at
+    `select id, ticket_id, message_id, storage_key, filename, mime_type, size_bytes, status, created_at
        from tickets.attachments
       where ticket_id = $1
       order by created_at asc`,
@@ -273,6 +289,7 @@ export async function listAttachmentsForTicket(client: SqlClient, ticketId: stri
     id: String(row.id),
     ticket_id: String(row.ticket_id),
     message_id: row.message_id == null ? null : String(row.message_id),
+    storage_key: String(row.storage_key),
     filename: String(row.filename),
     mime_type: String(row.mime_type),
     size_bytes: Number(row.size_bytes),

@@ -64,7 +64,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 - [x] **F4-02 API-nycklar.** Format `tk_live_<prefix>_<hemlighet>`, SHA-256-hash, scopes, `last_used_at`, rate limit 60/min (NFR-04, NFR-06).
 - [x] **F4-03 Idempotens.** Middleware med `idempotency_keys`: samma nyckel + body → samma svar, annan body → 409.
 - [x] **F4-04 Endpoints.** Skapa med kund-upsert och `external_ref` (AUT-01), lista, läsa (interna bara med `tickets:internal`), patch, meddelanden, händelser.
-- [ ] **F4-05 Bilagor.** Lagringsgränssnitt med S3/MinIO- och Azure Blob-implementation, signerade URL:er 10 min, max 25 MB, tillåtna MIME (MSG-05, NFR-05).
+- [x] **F4-05 Bilagor.** Lagringsgränssnitt med S3/MinIO- och Azure Blob-implementation, signerade URL:er 10 min, max 25 MB, tillåtna MIME (MSG-05, NFR-05).
 - [ ] **F4-06 Admin: API-klienter.** Endpoints + vy; nyckeln visas en gång (INT-02).
   *Klart när (fas):* samma `external_ref` två gånger ger ett ärende; en klient kan aldrig läsa en annan klients ärende (NFR-02).
 

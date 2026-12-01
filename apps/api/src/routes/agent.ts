@@ -24,7 +24,13 @@ import {
   type TicketStatus,
   type UpdateTicketInput,
 } from '@lots/tickets';
+import type { ObjectStore } from '@lots/storage';
 import type { AuthenticatedAgent } from '../auth/oidc.ts';
+import {
+  AttachmentValidationError,
+  createAttachmentUpload,
+  withSignedDownloadUrls,
+} from '../attachments.ts';
 import { findIdempotency, hashRequestBody, saveIdempotency } from '../idempotency.ts';
 import { problem } from '../problem.ts';
 import { handleAgentStream, type ListenClient } from './stream.ts';
@@ -90,12 +96,29 @@ async function customerNames(db: Db, ids: string[]): Promise<Map<string, string>
   return map;
 }
 
-async function ticketDetail(db: Db, ticket: TicketRow) {
-  const [messages, attachments, names] = await Promise.all([
+function publicAttachments(
+  rows: Awaited<ReturnType<typeof listAttachmentsForTicket>>,
+) {
+  return rows.map((row) => ({
+    id: row.id,
+    ticket_id: row.ticket_id,
+    message_id: row.message_id,
+    filename: row.filename,
+    mime_type: row.mime_type,
+    size_bytes: row.size_bytes,
+    status: row.status,
+    download_url: row.download_url,
+    created_at: row.created_at,
+  }));
+}
+
+async function ticketDetail(db: Db, ticket: TicketRow, store?: ObjectStore) {
+  const [messages, attachmentsRaw, names] = await Promise.all([
     listMessagesForTicket(db, ticket.id),
     listAttachmentsForTicket(db, ticket.id),
     customerNames(db, [ticket.customer_id]),
   ]);
+  const attachments = publicAttachments(await withSignedDownloadUrls(store, attachmentsRaw));
   return {
     id: ticket.id,
     number: ticket.number,
@@ -129,9 +152,13 @@ function requireIdempotencyKey(raw: string | undefined): string | null {
 
 export function agentRoutes(
   db: Db,
-  opts: { createListenClient?: () => Promise<ListenClient> } = {},
+  opts: {
+    createListenClient?: () => Promise<ListenClient>;
+    storage?: ObjectStore;
+  } = {},
 ): Hono<{ Variables: Variables }> {
   const app = new Hono<{ Variables: Variables }>();
+  const storage = opts.storage;
 
   app.get('/me', (c) => {
     const agent = c.get('agent');
@@ -255,7 +282,7 @@ export function agentRoutes(
 
       const ticket = await getTicketByNumber(db, actor, created.number);
       if (!ticket) return problem(c, 500, 'Internal Server Error', 'created ticket not readable');
-      const detail = await ticketDetail(db, ticket);
+      const detail = await ticketDetail(db, ticket, storage);
       await saveIdempotency(db, scope, idemKey, requestHash, 201, detail);
       return c.json(detail, 201);
     } catch (err) {
@@ -272,7 +299,7 @@ export function agentRoutes(
     if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
     const ticket = await getTicketByNumber(db, asAgentActor(agent), number);
     if (!ticket) return problem(c, 404, 'Not found');
-    return c.json(await ticketDetail(db, ticket));
+    return c.json(await ticketDetail(db, ticket, storage));
   });
 
   app.patch('/tickets/:number', async (c) => {
@@ -376,7 +403,7 @@ export function agentRoutes(
 
     const updated = await getTicketByNumber(db, actor, number);
     if (!updated) return problem(c, 404, 'Not found');
-    return c.json(await ticketDetail(db, updated));
+    return c.json(await ticketDetail(db, updated, storage));
   });
 
   app.post('/tickets/:number/messages', async (c) => {
@@ -469,6 +496,60 @@ export function agentRoutes(
 
     await saveIdempotency(db, scope, idemKey, requestHash, 201, message);
     return c.json(message, 201);
+  });
+
+  app.post('/tickets/:number/attachments', async (c) => {
+    const agent = c.get('agent');
+    const actor = asAgentActor(agent);
+    const number = Number(c.req.param('number'));
+    if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
+
+    const idemKey = requireIdempotencyKey(c.req.header('Idempotency-Key'));
+    if (!idemKey) return problem(c, 400, 'Bad Request', 'Idempotency-Key is required');
+    if (!storage) return problem(c, 503, 'Service Unavailable', 'Object storage is not configured');
+
+    const ticket = await getTicketByNumber(db, actor, number);
+    if (!ticket) return problem(c, 404, 'Not found');
+    if (!canUpdateTicket(actor, ticket)) return problem(c, 404, 'Not found');
+
+    const body = (await c.req.json().catch(() => null)) as {
+      filename?: string;
+      mime_type?: string;
+      size_bytes?: number;
+      message_id?: string;
+    } | null;
+    if (!body) return problem(c, 422, 'Unprocessable Entity', 'body is required');
+
+    const scope = `agent:${agent.id}`;
+    const requestHash = hashRequestBody({ number, ...body });
+    const existing = await findIdempotency(db, scope, idemKey);
+    if (existing) {
+      if (existing.request_hash !== requestHash) {
+        return problem(c, 409, 'Conflict', 'Idempotency-Key reused with a different body');
+      }
+      return c.json(existing.response, existing.status_code as 201);
+    }
+
+    try {
+      const upload = await createAttachmentUpload({
+        db,
+        store: storage,
+        ticketId: ticket.id,
+        body,
+        uploadedByType: 'agent',
+        actorId: agent.id,
+      });
+      await saveIdempotency(db, scope, idemKey, requestHash, 201, upload);
+      return c.json(upload, 201);
+    } catch (err) {
+      if (err instanceof AttachmentValidationError) {
+        if (err.message.startsWith('File too large')) {
+          return problem(c, 413, 'Payload Too Large', err.message);
+        }
+        return problem(c, 422, 'Unprocessable Entity', err.message);
+      }
+      throw err;
+    }
   });
 
   app.get('/tickets/:number/events', async (c) => {

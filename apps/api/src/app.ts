@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import type { SqlClient } from '@lots/identity';
 import type { SqlClient as IntegrationsSql } from '@lots/integrations';
+import type { ObjectStore } from '@lots/storage';
 import {
   createJwks,
   oidcAuthMiddleware,
@@ -33,6 +34,8 @@ export type AppDeps = {
   integrations?: {
     db: IntegrationsSql;
   };
+  /** Object storage for attachments (MinIO/S3 or Azure Blob). */
+  storage?: ObjectStore;
   /** Prefill API key on /docs (local seed key). */
   docsDefaultApiKey?: string;
 };
@@ -121,6 +124,7 @@ export function createApp(deps: AppDeps): Hono {
       '/',
       agentRoutes(deps.oidc.db, {
         createListenClient: deps.oidc.createListenClient,
+        storage: deps.storage,
       }),
     );
   }
@@ -130,7 +134,7 @@ export function createApp(deps: AppDeps): Hono {
   api.route('/', mountOpenApi('api'));
   if (deps.integrations) {
     api.use('*', apiKeyAuthMiddleware({ db: deps.integrations.db }));
-    api.route('/', integrationRoutes(deps.integrations.db));
+    api.route('/', integrationRoutes(deps.integrations.db, { storage: deps.storage }));
   }
   app.route('/api/v1', api);
 

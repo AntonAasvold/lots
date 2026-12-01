@@ -14,12 +14,15 @@ export {
 } from './status.ts';
 
 export {
+  insertAttachmentWithEventAndOutbox,
   insertMessageWithEventAndOutbox,
   insertTicketWithEventAndOutbox,
   updateTicketWithEventAndOutbox,
   withTransaction,
+  type CreateAttachmentInput,
   type CreateMessageInput,
   type CreateTicketInput,
+  type CreatedAttachment,
   type CreatedMessage,
   type CreatedTicket,
   type SqlClient,
@@ -50,6 +53,7 @@ export {
   listTicketsForAgent,
   listTicketsForCustomer,
   listTicketsForIntegration,
+  type AttachmentRow,
   type IntegrationListQuery,
   type ListTicketsQuery,
   type TicketQueue,
