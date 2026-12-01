@@ -14,12 +14,30 @@ servers:
 security:
   - apiKeyAuth: []
 tags:
+  - name: me
   - name: tickets
   - name: messages
   - name: attachments
   - name: events
 
 paths:
+  /whoami:
+    get:
+      tags: [me]
+      operationId: getIntegrationWhoami
+      summary: Aktuell API-klient (scopes och metadata)
+      description: Används för att verifiera nyckel, scopes och last_used_at (F4-02).
+      responses:
+        '200':
+          description: Authenticated API client
+          headers:
+            X-Request-Id: { $ref: './common.yaml#/components/headers/RequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiClientWhoami' }
+        '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
+        '429': { $ref: './common.yaml#/components/responses/TooManyRequests' }
+
   /tickets:
     get:
       tags: [tickets]
@@ -243,6 +261,20 @@ components:
       schema: { type: string, minLength: 1 }
 
   schemas:
+    ApiClientWhoami:
+      type: object
+      required: [id, name, scopes, active]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        scopes:
+          type: array
+          items: { type: string }
+        default_group_id: { type: ['string', 'null'] }
+        active: { type: boolean }
+        last_used_at: { type: ['string', 'null'], format: date-time }
+
     CustomerRef:
       type: object
       required: [external_ref]

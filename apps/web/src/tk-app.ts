@@ -12,6 +12,7 @@ import './views/login-view.ts';
 import './views/queue-view.ts';
 import './views/new-ticket-view.ts';
 import './views/customer-view.ts';
+import './views/help-view.ts';
 import './components/tk-ticket-view.ts';
 import type { TkTopbar } from './components/tk-topbar.ts';
 import type { components } from './data/schema.d.ts';
@@ -245,6 +246,8 @@ export class TkApp extends LitElement {
             .customerId=${matched?.params.id ?? ''}
           ></tk-customer-view>
         `;
+      case 'help':
+        return html`<tk-help-view></tk-help-view>`;
       case 'admin':
         return this.renderPlaceholder(sv.shell.placeholderAdmin);
       default:

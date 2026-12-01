@@ -11,8 +11,15 @@ export const sv = {
     allGroups: 'Alla i mina grupper',
     recentlyResolved: 'Nyligen lösta',
     newTicket: 'Nytt ärende',
+    help: 'Dokumentation',
     customers: 'Kunder',
     admin: 'Admin',
+  },
+
+  help: {
+    title: 'Dokumentation',
+    apiHint: 'API-referens (Scalar) och OpenAPI-kontrakt öppnas i ny flik via API:t.',
+    openApiDocs: 'Öppna API-dokumentation',
   },
 
   topbar: {

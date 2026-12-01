@@ -16,9 +16,11 @@
     "@lots/common": "^0.1.0",
     "@lots/customers": "^0.1.0",
     "@lots/identity": "^0.1.0",
+    "@lots/integrations": "^0.1.0",
     "@lots/tickets": "^0.1.0",
     "hono": "^4.11.1",
     "jose": "^6.2.19",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "yaml": "^2.9.1"
   }
 }

@@ -13,8 +13,14 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       port: 5173,
+      fs: {
+        allow: [rootDir],
+      },
       proxy: {
         '/agent': { target: apiTarget, changeOrigin: true },
+        '/api': { target: apiTarget, changeOrigin: true },
+        '/docs': { target: apiTarget, changeOrigin: true },
+        '/contracts': { target: apiTarget, changeOrigin: true },
         '/healthz': { target: apiTarget, changeOrigin: true },
         '/readyz': { target: apiTarget, changeOrigin: true },
       },
