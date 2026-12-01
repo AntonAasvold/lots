@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Session } from './auth.ts';
+import { apiClient, subscribeAgentStream, TicketStore, unwrap, type Api, type SseHandle } from './data/index.ts';
 import { defaultQueuePath, matchRoute, navigate, ROUTES } from './router.ts';
 import { sv } from './i18n/sv.ts';
 import './components/tk-sidebar.ts';
@@ -25,6 +26,12 @@ export class TkApp extends LitElement {
   @state() private bootstrapping = true;
   @state() private signingIn = false;
   @state() private error = '';
+  @state() private unreadCount = 0;
+
+  private api: Api | null = null;
+  private store = new TicketStore();
+  private sse: SseHandle | null = null;
+  private unsubscribeStore: (() => void) | null = null;
 
   static styles = css`
     :host {
@@ -81,12 +88,19 @@ export class TkApp extends LitElement {
     super.connectedCallback();
     window.addEventListener('tk-navigate', this.onNavigate);
     window.addEventListener('popstate', this.onNavigate);
+    this.unsubscribeStore = this.store.subscribe((event) => {
+      if (event.type === 'notification.created') {
+        this.unreadCount += 1;
+      }
+    });
     void this.bootstrap();
   }
 
   override disconnectedCallback(): void {
     window.removeEventListener('tk-navigate', this.onNavigate);
     window.removeEventListener('popstate', this.onNavigate);
+    this.sse?.close();
+    this.unsubscribeStore?.();
     super.disconnectedCallback();
   }
 
@@ -108,6 +122,8 @@ export class TkApp extends LitElement {
       const token = await this.session.token();
       if (!token) {
         this.me = null;
+        this.sse?.close();
+        this.sse = null;
         if (location.pathname !== '/login') {
           navigate('/login');
           this.path = '/login';
@@ -115,28 +131,35 @@ export class TkApp extends LitElement {
         return;
       }
 
-      const me = await this.fetchMe(token);
-      this.me = me;
+      this.api = apiClient(`${this.apiBase}/agent/v1`, this.session);
+      const me = await unwrap(this.api.GET('/me'));
+      this.me = me as Me;
+      this.startSse();
       if (location.pathname === '/login' || location.pathname === '/') {
         navigate(defaultQueuePath());
         this.path = defaultQueuePath();
       }
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err);
+      const problem = err as { title?: string; detail?: string; message?: string };
+      this.error = problem.detail ?? problem.title ?? problem.message ?? String(err);
       this.me = null;
     } finally {
       this.bootstrapping = false;
     }
   }
 
-  private async fetchMe(token: string): Promise<Me> {
-    const res = await fetch(`${this.apiBase}/agent/v1/me`, {
-      headers: { Authorization: `Bearer ${token}` },
+  private startSse(): void {
+    this.sse?.close();
+    this.sse = subscribeAgentStream({
+      baseUrl: this.apiBase,
+      session: this.session,
+      store: this.store,
     });
-    if (!res.ok) {
-      throw new Error(`GET /me failed (${res.status})`);
-    }
-    return (await res.json()) as Me;
+  }
+
+  /** Exposed for later views (F3-03+). */
+  get dataLayer(): { api: Api | null; store: TicketStore } {
+    return { api: this.api, store: this.store };
   }
 
   private async onSignIn(): Promise<void> {
@@ -202,6 +225,7 @@ export class TkApp extends LitElement {
         <tk-sidebar .path=${this.path}></tk-sidebar>
         <tk-topbar
           .displayName=${this.me.display_name}
+          .unreadCount=${this.unreadCount}
           @tk-sign-out=${() => void this.onSignOut()}
         ></tk-topbar>
         <main>${this.renderMain()}</main>
