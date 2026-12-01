@@ -32,6 +32,7 @@ export class TkTicketView extends LitElement {
 
   @state() private ticket: TicketDetail | null = null;
   @state() private events: TicketEvent[] = [];
+  @state() private agents: components['schemas']['AgentSummary'][] = [];
   @state() private loading = false;
   @state() private saving = false;
   @state() private sending = false;
@@ -150,12 +151,31 @@ export class TkTicketView extends LitElement {
       ]);
       this.ticket = ticket;
       this.events = eventsPage.data ?? [];
+      await this.loadAgents(ticket.group_id ?? null);
     } catch (err) {
       const problem = err as { title?: string; detail?: string; message?: string };
       this.error = problem.detail ?? problem.title ?? problem.message ?? String(err);
       this.ticket = null;
+      this.agents = [];
     } finally {
       this.loading = false;
+    }
+  }
+
+  private async loadAgents(groupId: string | null): Promise<void> {
+    if (!this.api || !groupId) {
+      this.agents = [];
+      return;
+    }
+    try {
+      const page = await unwrap(
+        this.api.GET('/agents', {
+          params: { query: { group_id: groupId, limit: 100 } },
+        }),
+      );
+      this.agents = page.data ?? [];
+    } catch {
+      this.agents = [];
     }
   }
 
@@ -312,6 +332,7 @@ export class TkTicketView extends LitElement {
         <tk-ticket-sidebar
           .ticket=${t}
           .events=${this.events}
+          .agents=${this.agents}
           .saving=${this.saving}
           @tk-patch=${(e: Event) =>
             void this.patch((e as CustomEvent<components['schemas']['PatchTicketRequest']>).detail)}
