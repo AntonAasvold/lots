@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run contracts:lint
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+      - name: Start Postgres only
+        run: |
+          # CI uses host port 5432; override the local Petvold-safe default (5433).
+          LOTS_PG_PORT=5432 docker compose -f compose.dev.yaml up -d --wait postgres
+          sed -i 's/:5433/:5432/g' .env
+      - run: npm run migrate
+      - run: npm run test:db
+      - if: failure()
+        run: docker compose -f compose.dev.yaml logs postgres
