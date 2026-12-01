@@ -2,13 +2,13 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 9)
+## 2026-12-01 (pass 10)
 
 **Gjort**
-- F1-03: `0006_integrations` med api_clients, webhook_endpoints/deliveries, inbox, idempotency_keys, outbox.
+- F1-04: `0007_customer_views` med `customer_tickets`/`customer_messages`, `author_display_name` på messages. MSG-02-test grönt.
 
 **Nästa steg**
-1. F1-04: kundvyer `customer_tickets` / `customer_messages`.
+1. F1-05: domänkod för statusövergångar.
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra.
