@@ -1,0 +1,12 @@
+---
+description: Regler för migreringar och SQL
+globs: db/**,modules/**/*.sql
+alwaysApply: false
+---
+
+- En ny fil per ändring i `db/migrations/` (dbmate-format, `-- migrate:up` / `-- migrate:down`). Rör aldrig en befintlig migrering.
+- Ett schema per modul (`identity`, `customers`, `tickets`, `integrations`) med egen databasroll. Ge rollen bara de rättigheter modulen behöver.
+- Inga främmande nycklar mellan scheman. Inom ett schema: ja.
+- Index på alla filter- och sorteringskolumner som köerna använder (NFR-07). Fritext: `tsvector` med svensk konfiguration + `pg_trgm`.
+- Triggers bara för `updated_at`, `search` och `NOTIFY ticket_changed` – ingen affärslogik.
+- Kundvyerna `tickets.customer_tickets` och `tickets.customer_messages` får aldrig exponera `internal = true`, `assignee_id`, grupp eller ej publik metadata. Varje vyändring kräver ett test som bevisar det.

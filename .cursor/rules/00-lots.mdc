@@ -1,0 +1,44 @@
+---
+description: Grundregler för Lots – gäller alltid
+alwaysApply: true
+---
+
+# Lots – förhållningsregler
+
+Källor i prioritetsordning: `CLAUDE.md` (regler) → `docs/SPEC.md` (krav) → `docs/adr/` (beslut) → `docs/uppdrag.md` (vad som ska göras nu).
+
+## Innan du skriver kod
+- Läs `docs/status.md` och uppdraget i `docs/uppdrag.md`.
+- Föreslå en kort plan (filer, kontraktsändringar, migreringar, tester) och vänta på "kör".
+- Gör bara det uppdraget säger. Ser du något annat som borde fixas: notera det under Öppet i `docs/status.md`.
+
+## Arkitektur
+- Modulär monolit: `modules/identity`, `customers`, `tickets`, `integrations`. Moduler läser aldrig varandras tabeller; referenser mellan moduler är id utan främmande nyckel.
+- Kontrakt först: ändra `contracts/*.yaml` innan koden. Anrop valideras mot kontraktet.
+- Domänregler (statusövergångar, MSG-06, `first_response_at`) i ren domänkod utan I/O – inte i triggers, inte i routes.
+- Behörighet i policyfunktioner per modul. Frontend och externa system når aldrig databasen.
+- Varje ändring: ändringen + `ticket_events` + outbox i samma transaktion.
+- Kund-API läser bara via `customer_tickets` / `customer_messages`. Interna meddelanden får aldrig läcka (MSG-02, NFR-03).
+- Integrations- och kund-API filtrerar explicit på `api_client_id` och `customer_id`; annan klients data ger 404.
+
+## Kod
+- TypeScript strict, inga `any` utan kommentar om varför. ESM.
+- Engelska i kod, identifierare, SQL, API, händelser, loggar och testnamn. Svenska i docs, ADR, commits och UI-texter (`apps/web/src/i18n/sv.ts`).
+- Id:n är text med typprefix: `agt_`, `grp_`, `cus_`, `tkt_`, `msg_`, `att_`, `cli_`, `whk_`. Tider är `timestamptz`.
+- Fel som RFC 9457 problem+json. `Idempotency-Key` på alla POST. Cursor-paginering `{ data, next_cursor }`.
+- Konfiguration bara via miljövariabler. Inget tillstånd i containrar. Inga hemligheter i repot.
+- Nya beroenden: motivera i PR-beskrivningen. Kopiera hellre mönster från `../petvold`.
+
+## Databas
+- Bara nya framåtmigreringar. Ändra aldrig en migrering som körts.
+- Bara tillägg som finns i Azure Flexible Server: `pg_trgm`, `pgcrypto`, `unaccent`. Inget `pg_cron`.
+- `messages` och `ticket_events` är append-only; databasrollerna saknar UPDATE/DELETE där.
+
+## Tester och klart
+- Varje ny funktion: minst ett lyckat fall och ett fel- eller gränsfall. Testnamn refererar krav-ID, t.ex. `MSG-02: internal message is not visible in customer_messages`.
+- Kör `npm run typecheck && npm run lint && npm test` (och `npm run test:db` vid databasändringar). Redovisa utfallet ärligt – säg inte "klart" med röda tester.
+- Avsluta med: bocka av uppdraget i `docs/uppdrag.md`, uppdatera `docs/status.md`, commit-meddelande på svenska med krav-ID.
+- Mergar aldrig. Anton granskar.
+
+## Exempeldata
+- Påhittade namn och adresser, `example.com`/`example.se`. Inga riktiga personuppgifter.

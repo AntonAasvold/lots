@@ -1,0 +1,14 @@
+---
+description: Regler för handläggarappen (Lit-PWA)
+globs: apps/web/**
+alwaysApply: false
+---
+
+- Lit 3 + TypeScript + Vite. Komponenter har prefix `tk-` (se SPEC, Handläggargränssnitt).
+- Komponenter anropar aldrig API:t direkt; allt går via dataskiktet i `src/data/` med en typad klient genererad från `contracts/agent.yaml` och en SSE-prenumeration.
+- Alla UI-texter i `src/i18n/sv.ts`, inga hårdkodade strängar i komponenter.
+- Visa bara det inloggad agent får göra (`GET /agent/v1/me`), men lita aldrig på det – API:t avgör.
+- Publika svar och interna anteckningar ska vara visuellt tydligt åtskilda.
+- WCAG 2.1 AA (NFR-08): allt nås med tangentbord, synlig fokusmarkering, tillräcklig kontrast. Genvägar: `j`/`k`, `r`, `i`, `a`, `s`, `/`, `Ctrl+Enter`.
+- Design tokens i CSS custom properties, inga fasta färger eller storlekar i komponenter.
+- Snabbhet och tangentbord före visuell polish.

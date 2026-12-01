@@ -1,0 +1,13 @@
+---
+description: Regler för API-ytorna och kontrakten
+globs: contracts/**,apps/api/**,modules/**/src/**
+alwaysApply: false
+---
+
+- Tre ytor med var sitt OpenAPI 3.1-kontrakt: `contracts/agent.yaml` (`/agent/v1`, OIDC), `contracts/api.yaml` (`/api/v1`, API-nyckel), `contracts/customer.yaml` (`/customer/v1`, API-nyckel med scope `customer`). Händelser i `contracts/events.asyncapi.yaml`.
+- Ändra kontraktet först, kör `npm run contracts:lint`, skriv sedan koden.
+- Route-handlers är tunna: validera, anropa modulens tjänst, mappa till svar. Ingen SQL och ingen behörighetslogik i handlers.
+- Autentisering per yta i middleware; scopes kontrolleras per endpoint. Saknat scope → 403, annan klients/kunds resurs → 404.
+- Alla svar har `X-Request-Id`. Strukturerade JSON-loggar med request-id, klient, endpoint och status.
+- Webhooks: CloudEvents 1.0, `X-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`, omförsök 1 min, 5 min, 30 min, 2 h, 12 h.
+- Rate limit per API-klient (standard 60/min) → 429 med `Retry-After`.
