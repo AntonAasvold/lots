@@ -81,7 +81,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 - [x] **F6-02 Outbox-relä** i workern: läser outboxen, skapar `webhook_deliveries`.
 - [x] **F6-03 Leverans.** HMAC-signering, omförsök enligt schema, leveranslogg (INT-03, INT-04).
 - [x] **F6-04 Admin: webhooks** och leveranslogg i API och UI.
-- [ ] **F6-05 Schemalagda jobb.** Auto-stängning efter 7 dagar (TCK-08), rensning av idempotensnycklar.
+- [x] **F6-05 Schemalagda jobb.** Auto-stängning efter 7 dagar (TCK-08), rensning av idempotensnycklar.
   *Klart när (fas):* testmottagare får korrekt signerade händelser; nedstängd mottagare får omförsök enligt schemat.
 
 ## Fas 7 – Drift: Proxmox och Azure
