@@ -10,14 +10,18 @@ import './components/tk-topbar.ts';
 import './components/tk-notifications.ts';
 import './views/login-view.ts';
 import './views/queue-view.ts';
+import './views/new-ticket-view.ts';
+import './views/customer-view.ts';
 import './components/tk-ticket-view.ts';
 import type { TkTopbar } from './components/tk-topbar.ts';
+import type { components } from './data/schema.d.ts';
 
 type Me = {
   id: string;
   display_name: string;
   email: string;
   role: string;
+  groups: components['schemas']['Group'][];
 };
 
 @customElement('tk-app')
@@ -228,11 +232,16 @@ export class TkApp extends LitElement {
           ></tk-ticket-view>
         `;
       case 'ticket-new':
-        return this.renderPlaceholder(sv.shell.placeholderNew);
+        return html`
+          <tk-new-ticket-view .api=${this.api} .groups=${this.me?.groups ?? []}></tk-new-ticket-view>
+        `;
       case 'customer':
-        return this.renderPlaceholder(
-          `${sv.shell.placeholderCustomer} (${matched?.params.id ?? ''})`,
-        );
+        return html`
+          <tk-customer-view
+            .api=${this.api}
+            .customerId=${matched?.params.id ?? ''}
+          ></tk-customer-view>
+        `;
       case 'admin':
         return this.renderPlaceholder(sv.shell.placeholderAdmin);
       default:

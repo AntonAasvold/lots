@@ -55,7 +55,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 - [x] **F3-02 Dataskikt.** Typad klient genererad från `agent.yaml`, SSE-prenumeration, cache som uppdateras av händelser.
 - [x] **F3-03 Kölista.** `tk-ticket-list`, `tk-filter-bar`, `tk-search`, realtid, `j`/`k`.
 - [x] **F3-04 Ärendevy.** Tråd med publikt/internt åtskilt, `tk-composer` med växel, sidopanel, tidslinje, genvägar `r`/`i`/`a`/`s`/`Ctrl+Enter`.
-- [ ] **F3-05 Nytt ärende och kundvy.** `/tickets/new` med kundsök/ny kund, `/customers/:id`.
+- [x] **F3-05 Nytt ärende och kundvy.** `/tickets/new` med kundsök/ny kund, `/customers/:id`.
 - [ ] **F3-06 E2E.** Playwright: skapa → svara → lös → stäng; andra agenten ser ändringen live.
 
 ## Fas 4 – Integrations-API
