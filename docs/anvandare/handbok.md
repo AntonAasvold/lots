@@ -72,6 +72,7 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 | Agent OpenAPI | [/agent/v1/openapi.json](/agent/v1/openapi.json) |
 
 - Rate limit: 60 anrop per minut och klient (svar `429` med `Retry-After`).
+- Alla **POST** kräver headern `Idempotency-Key` (samma nyckel + samma body ger samma svar; annan body → `409`).
 - Klienten ser bara egna ärenden; annan klients resurs ger `404`.
 - Seedad demonyckel (endast lokalt) skrivs ut av `npm run seed`, t.ex. `tk_live_seed_lotsdemo-secret-value`.
 - Verifiera nyckeln med `GET /api/v1/whoami`.

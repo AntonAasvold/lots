@@ -15,3 +15,10 @@ export {
 } from './api-keys.ts';
 
 export { createRateLimiter, type RateLimitResult } from './rate-limit.ts';
+
+export {
+  findIdempotency,
+  hashRequestBody,
+  saveIdempotency,
+  type IdempotencyRecord,
+} from './idempotency.ts';
