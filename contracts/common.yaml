@@ -1,0 +1,135 @@
+# Shared OpenAPI 3.1 components for Lots API surfaces.
+openapi: 3.1.0
+info:
+  title: Lots common components
+  version: 0.1.0
+  description: Reusable schemas and parameters. Not served on its own.
+paths: {}
+components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Page size (max 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from a previous `next_cursor`.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Required on all POST requests. Same key + body within 24 h returns the same response.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+
+  headers:
+    RequestId:
+      description: Correlation id for the request.
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable problem type URI.
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        request_id:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Field-level validation errors.
+
+    TicketStatus:
+      type: string
+      enum: [new, open, pending_customer, pending_internal, resolved, closed]
+
+    TicketPriority:
+      type: string
+      enum: [low, normal, high, urgent]
+
+    AuthorType:
+      type: string
+      enum: [agent, customer, system, integration]
+
+    TicketSource:
+      type: string
+      enum: [ui, api, portal]
+
+  responses:
+    BadRequest:
+      description: Validation error
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthenticated:
+      description: Missing or invalid credentials
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Authenticated but missing permission or scope
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Resource not found (also used when the resource belongs to another client/customer)
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflict (e.g. idempotency key reused with a different body)
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Semantically invalid request
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
