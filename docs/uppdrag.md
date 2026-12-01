@@ -44,7 +44,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 - [x] **F2-02 OIDC-middleware.** Validering mot issuerns JWKS, agentuppslag på `issuer + subject`, skapa agent vid första inloggning, `GET /me`.
   *Klart när:* integrationstest med riktig Keycloak-token; fel issuer och utgången token ger 401.
 - [x] **F2-03 Ärenden: lista och läsa.** `GET /tickets` med köer, filter, sortering, sök och cursor (WRK-01–03), `GET /tickets/{number}`, `GET /tickets/{number}/events`.
-- [ ] **F2-04 Ärenden: skriva.** `POST /tickets` (TCK-04), `PATCH /tickets/{number}` (TCK-05, TCK-06), `POST /messages` publikt/internt, Idempotency-Key.
+- [x] **F2-04 Ärenden: skriva.** `POST /tickets` (TCK-04), `PATCH /tickets/{number}` (TCK-05, TCK-06), `POST /messages` publikt/internt, Idempotency-Key.
 - [ ] **F2-05 Kunder och notiser.** `GET /customers`, `/customers/{id}`, `GET/PATCH /notifications` (WRK-06).
 - [ ] **F2-06 SSE.** `GET /stream` fed av `LISTEN/NOTIFY`, filtrerat på agentens grupper (WRK-04).
   *Klart när (fas):* integrationstester täcker hela ärendeflödet via API:t med token från Keycloak.

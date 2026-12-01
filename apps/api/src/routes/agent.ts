@@ -1,15 +1,27 @@
 import { Hono } from 'hono';
+import { resolveCustomer } from '@lots/customers';
 import {
+  InvalidStatusTransitionError,
+  applyPublicAgentReply,
+  canUpdateTicket,
   getTicketByNumber,
+  insertMessageWithEventAndOutbox,
+  insertTicketWithEventAndOutbox,
   listAttachmentsForTicket,
   listEventsForTicket,
   listMessagesForTicket,
   listTicketsForAgent,
+  transitionTicket,
+  updateTicketWithEventAndOutbox,
+  withTransaction,
   type ListTicketsQuery,
   type TicketQueue,
+  type TicketRow,
   type TicketStatus,
+  type UpdateTicketInput,
 } from '@lots/tickets';
 import type { AuthenticatedAgent } from '../auth/oidc.ts';
+import { findIdempotency, hashRequestBody, saveIdempotency } from '../idempotency.ts';
 import { problem } from '../problem.ts';
 
 type Variables = {
@@ -22,6 +34,36 @@ type Db = {
     text: string,
     params?: unknown[],
   ) => Promise<{ rows: Array<Record<string, unknown>> }>;
+};
+
+type CreateTicketBody = {
+  subject?: string;
+  description?: string;
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
+  group_id?: string;
+  assignee_id?: string;
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+  customer?: {
+    id?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+    external_ref?: string;
+  };
+};
+
+type PatchTicketBody = {
+  status?: TicketStatus;
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
+  group_id?: string | null;
+  assignee_id?: string | null;
+  tags?: string[];
+};
+
+type CreateMessageBody = {
+  body?: string;
+  internal?: boolean;
 };
 
 function asAgentActor(agent: AuthenticatedAgent) {
@@ -41,6 +83,43 @@ async function customerNames(db: Db, ids: string[]): Promise<Map<string, string>
   ]);
   for (const row of rows) map.set(String(row.id), String(row.name));
   return map;
+}
+
+async function ticketDetail(db: Db, ticket: TicketRow) {
+  const [messages, attachments, names] = await Promise.all([
+    listMessagesForTicket(db, ticket.id),
+    listAttachmentsForTicket(db, ticket.id),
+    customerNames(db, [ticket.customer_id]),
+  ]);
+  return {
+    id: ticket.id,
+    number: ticket.number,
+    subject: ticket.subject,
+    description: ticket.description ?? '',
+    status: ticket.status,
+    priority: ticket.priority,
+    group_id: ticket.group_id,
+    assignee_id: ticket.assignee_id,
+    customer_id: ticket.customer_id,
+    customer_name: names.get(ticket.customer_id) ?? '',
+    source: ticket.source,
+    api_client_id: ticket.api_client_id,
+    external_ref: ticket.external_ref,
+    tags: ticket.tags,
+    metadata: ticket.metadata ?? {},
+    created_at: ticket.created_at,
+    updated_at: ticket.updated_at,
+    first_response_at: ticket.first_response_at ?? null,
+    resolved_at: ticket.resolved_at ?? null,
+    closed_at: ticket.closed_at ?? null,
+    messages,
+    attachments,
+  };
+}
+
+function requireIdempotencyKey(raw: string | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
+  return raw.trim().slice(0, 256);
 }
 
 export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
@@ -105,41 +184,270 @@ export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
     });
   });
 
+  app.post('/tickets', async (c) => {
+    const agent = c.get('agent');
+    const actor = asAgentActor(agent);
+    const idemKey = requireIdempotencyKey(c.req.header('Idempotency-Key'));
+    if (!idemKey) return problem(c, 400, 'Bad Request', 'Idempotency-Key is required');
+
+    const body = (await c.req.json().catch(() => null)) as CreateTicketBody | null;
+    if (!body || typeof body.subject !== 'string' || !body.subject.trim()) {
+      return problem(c, 422, 'Unprocessable Entity', 'subject is required');
+    }
+    if (!body.customer || typeof body.customer.name !== 'string' || !body.customer.name.trim()) {
+      return problem(c, 422, 'Unprocessable Entity', 'customer.name is required');
+    }
+
+    const scope = `agent:${agent.id}`;
+    const requestHash = hashRequestBody(body);
+    const existing = await findIdempotency(db, scope, idemKey);
+    if (existing) {
+      if (existing.request_hash !== requestHash) {
+        return problem(c, 409, 'Conflict', 'Idempotency-Key reused with a different body');
+      }
+      return c.json(existing.response, existing.status_code as 201);
+    }
+
+    const groupId = body.group_id ?? null;
+    let assigneeId = body.assignee_id ?? null;
+    if (actor.role !== 'admin') {
+      if (groupId && !actor.group_ids.includes(groupId)) {
+        return problem(c, 422, 'Unprocessable Entity', 'group_id is not one of your groups');
+      }
+      if (!groupId && !assigneeId) assigneeId = agent.id;
+      if (groupId && !assigneeId && !actor.group_ids.includes(groupId)) {
+        return problem(c, 422, 'Unprocessable Entity', 'group_id is not one of your groups');
+      }
+    }
+
+    try {
+      const created = await withTransaction(db, async (tx) => {
+        const customer = await resolveCustomer(tx, {
+          id: body.customer?.id,
+          name: body.customer!.name!.trim(),
+          email: body.customer?.email,
+          phone: body.customer?.phone,
+          external_ref: body.customer?.external_ref,
+        });
+        return insertTicketWithEventAndOutbox(tx, {
+          subject: body.subject!.trim(),
+          description: body.description ?? '',
+          customer_id: customer.id,
+          source: 'ui',
+          priority: body.priority ?? 'normal',
+          group_id: groupId,
+          assignee_id: assigneeId,
+          tags: body.tags ?? [],
+          metadata: body.metadata ?? {},
+          created_by: agent.id,
+          actor_type: 'agent',
+          actor_id: agent.id,
+        });
+      });
+
+      const ticket = await getTicketByNumber(db, actor, created.number);
+      if (!ticket) return problem(c, 500, 'Internal Server Error', 'created ticket not readable');
+      const detail = await ticketDetail(db, ticket);
+      await saveIdempotency(db, scope, idemKey, requestHash, 201, detail);
+      return c.json(detail, 201);
+    } catch (err) {
+      if (err instanceof Error && (err as Error & { code?: string }).code === 'customer_not_found') {
+        return problem(c, 422, 'Unprocessable Entity', err.message);
+      }
+      throw err;
+    }
+  });
+
   app.get('/tickets/:number', async (c) => {
     const agent = c.get('agent');
     const number = Number(c.req.param('number'));
     if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
     const ticket = await getTicketByNumber(db, asAgentActor(agent), number);
     if (!ticket) return problem(c, 404, 'Not found');
-    const [messages, attachments, names] = await Promise.all([
-      listMessagesForTicket(db, ticket.id),
-      listAttachmentsForTicket(db, ticket.id),
-      customerNames(db, [ticket.customer_id]),
-    ]);
-    return c.json({
-      id: ticket.id,
-      number: ticket.number,
-      subject: ticket.subject,
-      description: ticket.description ?? '',
+    return c.json(await ticketDetail(db, ticket));
+  });
+
+  app.patch('/tickets/:number', async (c) => {
+    const agent = c.get('agent');
+    const actor = asAgentActor(agent);
+    const number = Number(c.req.param('number'));
+    if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
+
+    const ticket = await getTicketByNumber(db, actor, number);
+    if (!ticket) return problem(c, 404, 'Not found');
+    if (!canUpdateTicket(actor, ticket)) return problem(c, 404, 'Not found');
+
+    const body = (await c.req.json().catch(() => null)) as PatchTicketBody | null;
+    if (!body || Object.keys(body).length === 0) {
+      return problem(c, 422, 'Unprocessable Entity', 'at least one field is required');
+    }
+
+    const nextGroup = body.group_id !== undefined ? body.group_id : ticket.group_id;
+    const nextAssignee = body.assignee_id !== undefined ? body.assignee_id : ticket.assignee_id;
+    const nextPriority = body.priority ?? (ticket.priority as PatchTicketBody['priority']);
+    const nextTags = body.tags ?? ticket.tags;
+
+    if (actor.role !== 'admin' && nextGroup && !actor.group_ids.includes(nextGroup)) {
+      return problem(c, 422, 'Unprocessable Entity', 'group_id is not one of your groups');
+    }
+
+    let nextState = {
       status: ticket.status,
-      priority: ticket.priority,
-      group_id: ticket.group_id,
-      assignee_id: ticket.assignee_id,
-      customer_id: ticket.customer_id,
-      customer_name: names.get(ticket.customer_id) ?? '',
-      source: ticket.source,
-      api_client_id: ticket.api_client_id,
-      external_ref: ticket.external_ref,
-      tags: ticket.tags,
-      metadata: ticket.metadata ?? {},
-      created_at: ticket.created_at,
-      updated_at: ticket.updated_at,
       first_response_at: ticket.first_response_at ?? null,
       resolved_at: ticket.resolved_at ?? null,
       closed_at: ticket.closed_at ?? null,
-      messages,
-      attachments,
+    };
+
+    try {
+      if (body.status) {
+        nextState = transitionTicket(nextState, body.status);
+      }
+    } catch (err) {
+      if (err instanceof InvalidStatusTransitionError) {
+        return problem(c, 409, 'Conflict', err.message);
+      }
+      throw err;
+    }
+
+    const eventData: Record<string, unknown> = {};
+    if (body.status && body.status !== ticket.status) {
+      eventData.status = { from: ticket.status, to: body.status };
+    }
+    if (body.priority && body.priority !== ticket.priority) {
+      eventData.priority = { from: ticket.priority, to: body.priority };
+    }
+    if (body.group_id !== undefined && body.group_id !== ticket.group_id) {
+      eventData.group_id = { from: ticket.group_id, to: body.group_id };
+    }
+    if (body.assignee_id !== undefined && body.assignee_id !== ticket.assignee_id) {
+      eventData.assignee_id = { from: ticket.assignee_id, to: body.assignee_id };
+    }
+    if (body.tags && JSON.stringify(body.tags) !== JSON.stringify(ticket.tags)) {
+      eventData.tags = { from: ticket.tags, to: body.tags };
+    }
+
+    const eventType =
+      body.status && body.status !== ticket.status
+        ? body.status === 'closed'
+          ? 'ticket.closed'
+          : 'ticket.status_changed'
+        : body.assignee_id !== undefined && body.assignee_id !== ticket.assignee_id
+          ? 'ticket.assigned'
+          : 'ticket.updated';
+
+    await withTransaction(db, async (tx) => {
+      await updateTicketWithEventAndOutbox(tx, {
+        ticket_id: ticket.id,
+        status: nextState.status,
+        priority: nextPriority ?? ticket.priority,
+        group_id: nextGroup,
+        assignee_id: nextAssignee,
+        tags: nextTags,
+        first_response_at: nextState.first_response_at,
+        resolved_at: nextState.resolved_at,
+        closed_at: nextState.closed_at,
+        actor_type: 'agent',
+        actor_id: agent.id,
+        event_type: eventType,
+        event_data: eventData,
+      } satisfies UpdateTicketInput);
     });
+
+    const updated = await getTicketByNumber(db, actor, number);
+    if (!updated) return problem(c, 404, 'Not found');
+    return c.json(await ticketDetail(db, updated));
+  });
+
+  app.post('/tickets/:number/messages', async (c) => {
+    const agent = c.get('agent');
+    const actor = asAgentActor(agent);
+    const number = Number(c.req.param('number'));
+    if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
+
+    const idemKey = requireIdempotencyKey(c.req.header('Idempotency-Key'));
+    if (!idemKey) return problem(c, 400, 'Bad Request', 'Idempotency-Key is required');
+
+    const ticket = await getTicketByNumber(db, actor, number);
+    if (!ticket) return problem(c, 404, 'Not found');
+    if (!canUpdateTicket(actor, ticket)) return problem(c, 404, 'Not found');
+
+    const body = (await c.req.json().catch(() => null)) as CreateMessageBody | null;
+    if (!body || typeof body.body !== 'string' || !body.body.trim()) {
+      return problem(c, 422, 'Unprocessable Entity', 'body is required');
+    }
+    const internal = Boolean(body.internal);
+
+    const scope = `agent:${agent.id}`;
+    const requestHash = hashRequestBody({ number, ...body });
+    const existing = await findIdempotency(db, scope, idemKey);
+    if (existing) {
+      if (existing.request_hash !== requestHash) {
+        return problem(c, 409, 'Conflict', 'Idempotency-Key reused with a different body');
+      }
+      return c.json(existing.response, existing.status_code as 201);
+    }
+
+    const at = new Date().toISOString();
+    let nextState = {
+      status: ticket.status,
+      first_response_at: ticket.first_response_at ?? null,
+      resolved_at: ticket.resolved_at ?? null,
+      closed_at: ticket.closed_at ?? null,
+    };
+    if (!internal) {
+      try {
+        nextState = applyPublicAgentReply(nextState, at);
+      } catch (err) {
+        if (err instanceof InvalidStatusTransitionError) {
+          return problem(c, 409, 'Conflict', err.message);
+        }
+        throw err;
+      }
+    }
+
+    const message = await withTransaction(db, async (tx) => {
+      const created = await insertMessageWithEventAndOutbox(tx, {
+        ticket_id: ticket.id,
+        body: body.body!.trim(),
+        internal,
+        author_type: 'agent',
+        author_id: agent.id,
+        author_display_name: agent.display_name,
+      });
+
+      if (
+        nextState.status !== ticket.status ||
+        nextState.first_response_at !== (ticket.first_response_at ?? null)
+      ) {
+        await updateTicketWithEventAndOutbox(tx, {
+          ticket_id: ticket.id,
+          status: nextState.status,
+          priority: ticket.priority,
+          group_id: ticket.group_id,
+          assignee_id: ticket.assignee_id,
+          tags: ticket.tags,
+          first_response_at: nextState.first_response_at,
+          resolved_at: nextState.resolved_at,
+          closed_at: nextState.closed_at,
+          actor_type: 'agent',
+          actor_id: agent.id,
+          event_type:
+            nextState.status !== ticket.status ? 'ticket.status_changed' : 'ticket.updated',
+          event_data: {
+            ...(nextState.status !== ticket.status
+              ? { status: { from: ticket.status, to: nextState.status } }
+              : {}),
+            first_response_at: nextState.first_response_at,
+            reason: 'public_agent_reply',
+          },
+        } satisfies UpdateTicketInput);
+      }
+
+      return created;
+    });
+
+    await saveIdempotency(db, scope, idemKey, requestHash, 201, message);
+    return c.json(message, 201);
   });
 
   app.get('/tickets/:number/events', async (c) => {
