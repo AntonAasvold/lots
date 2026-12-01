@@ -105,10 +105,14 @@ function sha256(value: string): string {
 }
 
 async function clearSeedData(): Promise<void> {
-  await db.query(`delete from tickets.outbox where data ? 'seed'`);
-  await db.query(`delete from tickets.ticket_events where data ? 'seed'`);
+  const seedTickets = `select id from tickets.tickets where metadata ? 'seed'`;
+  // Child rows may lack the seed flag (e.g. later UI patches) — delete by ticket id.
+  await db.query(`delete from tickets.notifications where ticket_id in (${seedTickets})`);
+  await db.query(`delete from tickets.attachments where ticket_id in (${seedTickets})`);
+  await db.query(`delete from tickets.messages where ticket_id in (${seedTickets})`);
+  await db.query(`delete from tickets.ticket_events where ticket_id in (${seedTickets})`);
   await db.query(
-    `delete from tickets.messages where ticket_id in (select id from tickets.tickets where metadata ? 'seed')`,
+    `delete from tickets.outbox where subject in (${seedTickets}) or data ? 'seed'`,
   );
   await db.query(`delete from tickets.tickets where metadata ? 'seed'`);
   await db.query(`delete from customers.customers where metadata ? 'seed'`);
