@@ -1,5 +1,12 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/callout/callout.js';
+import '@awesome.me/webawesome/dist/components/card/card.js';
+import '@awesome.me/webawesome/dist/components/input/input.js';
+import '@awesome.me/webawesome/dist/components/option/option.js';
+import '@awesome.me/webawesome/dist/components/select/select.js';
+import '@awesome.me/webawesome/dist/components/textarea/textarea.js';
 import type { Api } from '../data/client.ts';
 import { unwrap } from '../data/client.ts';
 import type { components } from '../data/schema.d.ts';
@@ -36,58 +43,11 @@ export class TkNewTicketView extends LitElement {
     form {
       display: grid;
       gap: var(--tk-space-4);
-      background: var(--tk-panel);
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: var(--tk-space-5);
-    }
-    label {
-      display: grid;
-      gap: 0.35rem;
-      font-size: 0.9rem;
-    }
-    input,
-    textarea,
-    select {
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.5rem 0.65rem;
-      font: inherit;
-      background: var(--tk-paper);
-    }
-    textarea {
-      min-height: 6rem;
-      resize: vertical;
     }
     .actions {
       display: flex;
       gap: var(--tk-space-2);
-    }
-    button[type='submit'] {
-      border: 0;
-      border-radius: var(--tk-radius);
-      background: var(--tk-accent);
-      color: white;
-      font-weight: 600;
-      padding: 0.55rem 1rem;
-      cursor: pointer;
-      font: inherit;
-    }
-    button[type='submit']:disabled {
-      opacity: 0.65;
-      cursor: wait;
-    }
-    .secondary {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-panel);
-      border-radius: var(--tk-radius);
-      padding: 0.55rem 1rem;
-      cursor: pointer;
-      font: inherit;
-    }
-    .error {
-      color: var(--tk-danger);
-      margin: 0;
+      flex-wrap: wrap;
     }
   `;
 
@@ -139,71 +99,79 @@ export class TkNewTicketView extends LitElement {
   override render() {
     return html`
       <h1>${sv.newTicket.title}</h1>
-      <form @submit=${(e: Event) => void this.onSubmit(e)}>
-        <tk-customer-picker .api=${this.api} @tk-customer=${this.onCustomer}></tk-customer-picker>
+      <wa-card>
+        <form @submit=${(e: Event) => void this.onSubmit(e)}>
+          <tk-customer-picker .api=${this.api} @tk-customer=${this.onCustomer}></tk-customer-picker>
 
-        <label>
-          ${sv.newTicket.subject}
-          <input
+          <wa-input
+            label=${sv.newTicket.subject}
             required
             .value=${this.subject}
-            @input=${(e: Event) => (this.subject = (e.target as HTMLInputElement).value)}
-          />
-        </label>
+            @input=${(e: Event) => (this.subject = (e.target as HTMLInputElement).value ?? '')}
+          ></wa-input>
 
-        <label>
-          ${sv.newTicket.description}
-          <textarea
+          <wa-textarea
+            label=${sv.newTicket.description}
+            rows="5"
+            resize="vertical"
             .value=${this.description}
-            @input=${(e: Event) => (this.description = (e.target as HTMLTextAreaElement).value)}
-          ></textarea>
-        </label>
+            @input=${(e: Event) =>
+              (this.description = (e.target as HTMLTextAreaElement).value ?? '')}
+          ></wa-textarea>
 
-        <label>
-          ${sv.list.priority}
-          <select
-            .value=${this.priority}
+          <wa-select
+            label=${sv.list.priority}
+            value=${this.priority}
             @change=${(e: Event) =>
               (this.priority = (e.target as HTMLSelectElement)
                 .value as components['schemas']['TicketPriority'])}
           >
             ${(['low', 'normal', 'high', 'urgent'] as const).map(
-              (p) => html`<option value=${p}>${sv.priority[p]}</option>`,
+              (p) => html`<wa-option value=${p}>${sv.priority[p]}</wa-option>`,
             )}
-          </select>
-        </label>
+          </wa-select>
 
-        <label>
-          ${sv.ticket.group}
-          <select
-            .value=${this.groupId}
-            @change=${(e: Event) => (this.groupId = (e.target as HTMLSelectElement).value)}
+          <wa-select
+            name="group"
+            label=${sv.ticket.group}
+            value=${this.groupId}
+            @change=${(e: Event) => (this.groupId = (e.target as HTMLSelectElement).value ?? '')}
           >
-            <option value="">${sv.newTicket.noGroup}</option>
-            ${this.groups.map((g) => html`<option value=${g.id}>${g.name}</option>`)}
-          </select>
-        </label>
+            <wa-option value="">${sv.newTicket.noGroup}</wa-option>
+            ${this.groups.map((g) => html`<wa-option value=${g.id}>${g.name}</wa-option>`)}
+          </wa-select>
 
-        <label>
-          ${sv.ticket.tags}
-          <input
+          <wa-input
+            label=${sv.ticket.tags}
             .value=${this.tags}
             placeholder="faktura, prio"
-            @input=${(e: Event) => (this.tags = (e.target as HTMLInputElement).value)}
-          />
-        </label>
+            @input=${(e: Event) => (this.tags = (e.target as HTMLInputElement).value ?? '')}
+          ></wa-input>
 
-        ${this.error ? html`<p class="error">${this.error}</p>` : null}
+          ${this.error
+            ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
+            : nothing}
 
-        <div class="actions">
-          <button type="submit" ?disabled=${this.saving || !this.customer || !this.subject.trim()}>
-            ${this.saving ? sv.newTicket.saving : sv.newTicket.create}
-          </button>
-          <button class="secondary" type="button" @click=${() => history.back()}>
-            ${sv.newTicket.cancel}
-          </button>
-        </div>
-      </form>
+          <div class="actions">
+            <wa-button
+              type="submit"
+              variant="brand"
+              ?loading=${this.saving}
+              ?disabled=${this.saving || !this.customer || !this.subject.trim()}
+            >
+              ${this.saving ? sv.newTicket.saving : sv.newTicket.create}
+            </wa-button>
+            <wa-button
+              type="button"
+              variant="neutral"
+              appearance="outlined"
+              @click=${() => history.back()}
+            >
+              ${sv.newTicket.cancel}
+            </wa-button>
+          </div>
+        </form>
+      </wa-card>
     `;
   }
 }

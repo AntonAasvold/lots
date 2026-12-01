@@ -1,10 +1,11 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/input/input.js';
+import '@awesome.me/webawesome/dist/components/option/option.js';
+import '@awesome.me/webawesome/dist/components/select/select.js';
 import type { components } from '../data/schema.d.ts';
 import { sv } from '../i18n/sv.ts';
 import { TICKET_STATUSES } from '../status-cycle.ts';
-import './tk-status-badge.ts';
-import './tk-priority-badge.ts';
 import './tk-attachment-list.ts';
 import './tk-timeline.ts';
 
@@ -38,22 +39,10 @@ export class TkTicketSidebar extends LitElement {
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
-    label {
-      display: grid;
-      gap: 0.3rem;
-      font-size: 0.85rem;
-    }
-    select,
-    input {
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.5rem;
-      font: inherit;
-      background: var(--tk-paper);
-    }
     .row {
       display: grid;
       gap: var(--tk-space-3);
+      margin-top: 0.75rem;
     }
     .meta {
       display: grid;
@@ -73,7 +62,7 @@ export class TkTicketSidebar extends LitElement {
   `;
 
   focusStatus(): void {
-    this.renderRoot.querySelector<HTMLSelectElement>('select[name="status"]')?.focus();
+    this.renderRoot.querySelector<HTMLElement>('wa-select[name="status"]')?.focus();
   }
 
   private patch(partial: components['schemas']['PatchTicketRequest']): void {
@@ -98,7 +87,7 @@ export class TkTicketSidebar extends LitElement {
   }
 
   private onTags(event: Event): void {
-    const raw = (event.target as HTMLInputElement).value;
+    const raw = (event.target as HTMLInputElement).value ?? '';
     const tags = raw
       .split(',')
       .map((t) => t.trim())
@@ -113,37 +102,35 @@ export class TkTicketSidebar extends LitElement {
       <div class="panel">
         <div>
           <h2>${sv.ticket.details}</h2>
-          <div class="row" style="margin-top: 0.75rem">
-            <label>
-              ${sv.list.status}
-              <select name="status" ?disabled=${this.saving} @change=${this.onStatus}>
-                ${TICKET_STATUSES.map(
-                  (s) => html`
-                    <option value=${s} ?selected=${t.status === s}>${sv.status[s]}</option>
-                  `,
-                )}
-              </select>
-            </label>
-            <label>
-              ${sv.list.priority}
-              <select ?disabled=${this.saving} @change=${this.onPriority}>
-                ${PRIORITIES.map(
-                  (p) => html`
-                    <option value=${p} ?selected=${t.priority === p}>${sv.priority[p]}</option>
-                  `,
-                )}
-              </select>
-            </label>
-            <label>
-              ${sv.ticket.tags}
-              <input
-                type="text"
-                .value=${(t.tags ?? []).join(', ')}
-                ?disabled=${this.saving}
-                @change=${this.onTags}
-                placeholder="tag1, tag2"
-              />
-            </label>
+          <div class="row">
+            <wa-select
+              name="status"
+              label=${sv.list.status}
+              value=${t.status}
+              ?disabled=${this.saving}
+              @change=${this.onStatus}
+            >
+              ${TICKET_STATUSES.map(
+                (s) => html`<wa-option value=${s}>${sv.status[s]}</wa-option>`,
+              )}
+            </wa-select>
+            <wa-select
+              label=${sv.list.priority}
+              value=${t.priority}
+              ?disabled=${this.saving}
+              @change=${this.onPriority}
+            >
+              ${PRIORITIES.map(
+                (p) => html`<wa-option value=${p}>${sv.priority[p]}</wa-option>`,
+              )}
+            </wa-select>
+            <wa-input
+              label=${sv.ticket.tags}
+              .value=${(t.tags ?? []).join(', ')}
+              ?disabled=${this.saving}
+              placeholder="tag1, tag2"
+              @change=${this.onTags}
+            ></wa-input>
           </div>
         </div>
 
@@ -151,16 +138,20 @@ export class TkTicketSidebar extends LitElement {
           <div>
             <dt>${sv.ticket.customer}</dt>
             <dd>
-              <a href=${`/customers/${t.customer_id}`} @click=${(e: Event) => {
-                e.preventDefault();
-                this.dispatchEvent(
-                  new CustomEvent('tk-open-customer', {
-                    detail: { id: t.customer_id },
-                    bubbles: true,
-                    composed: true,
-                  }),
-                );
-              }}>${t.customer_name || t.customer_id}</a>
+              <a
+                href=${`/customers/${t.customer_id}`}
+                @click=${(e: Event) => {
+                  e.preventDefault();
+                  this.dispatchEvent(
+                    new CustomEvent('tk-open-customer', {
+                      detail: { id: t.customer_id },
+                      bubbles: true,
+                      composed: true,
+                    }),
+                  );
+                }}
+                >${t.customer_name || t.customer_id}</a
+              >
             </dd>
           </div>
           <div>

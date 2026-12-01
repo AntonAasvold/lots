@@ -1,5 +1,8 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/input/input.js';
+import '@awesome.me/webawesome/dist/components/spinner/spinner.js';
 import type { Api } from '../data/client.ts';
 import { unwrap } from '../data/client.ts';
 import type { components } from '../data/schema.d.ts';
@@ -33,18 +36,6 @@ export class TkCustomerPicker extends LitElement {
       display: grid;
       gap: var(--tk-space-3);
     }
-    label {
-      display: grid;
-      gap: 0.3rem;
-      font-size: 0.85rem;
-    }
-    input {
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.45rem 0.6rem;
-      font: inherit;
-      background: var(--tk-paper);
-    }
     ul {
       list-style: none;
       margin: 0;
@@ -55,21 +46,9 @@ export class TkCustomerPicker extends LitElement {
       max-height: 12rem;
       overflow: auto;
     }
-    li button {
+    li wa-button {
       width: 100%;
-      text-align: left;
-      border: 0;
-      border-bottom: 1px solid var(--tk-line);
-      background: transparent;
-      padding: 0.55rem 0.7rem;
-      cursor: pointer;
-      font: inherit;
-    }
-    li:last-child button {
-      border-bottom: 0;
-    }
-    li button:hover {
-      background: var(--tk-accent-soft);
+      --wa-form-control-border-radius: 0;
     }
     .selected {
       padding: 0.6rem 0.75rem;
@@ -81,15 +60,7 @@ export class TkCustomerPicker extends LitElement {
       display: flex;
       gap: var(--tk-space-2);
       flex-wrap: wrap;
-    }
-    .actions button,
-    .create button {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-panel);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.7rem;
-      cursor: pointer;
-      font: inherit;
+      align-items: center;
     }
     .create {
       display: grid;
@@ -102,6 +73,11 @@ export class TkCustomerPicker extends LitElement {
       color: var(--tk-ink-muted);
       font-size: 0.85rem;
       margin: 0;
+    }
+    .result {
+      display: grid;
+      gap: 0.15rem;
+      text-align: left;
     }
   `;
 
@@ -117,7 +93,7 @@ export class TkCustomerPicker extends LitElement {
   }
 
   private onQuery(event: Event): void {
-    this.q = (event.target as HTMLInputElement).value;
+    this.q = (event.target as HTMLInputElement).value ?? '';
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => void this.search(), 200);
   }
@@ -179,15 +155,13 @@ export class TkCustomerPicker extends LitElement {
 
   override render() {
     return html`
-      <label>
-        ${sv.customer.searchLabel}
-        <input
-          type="search"
-          .value=${this.q}
-          placeholder=${sv.customer.searchPlaceholder}
-          @input=${this.onQuery}
-        />
-      </label>
+      <wa-input
+        type="search"
+        label=${sv.customer.searchLabel}
+        .value=${this.q}
+        placeholder=${sv.customer.searchPlaceholder}
+        @input=${this.onQuery}
+      ></wa-input>
 
       ${this.selected
         ? html`
@@ -196,14 +170,16 @@ export class TkCustomerPicker extends LitElement {
                 ? html`${this.selected.customer.name}
                     ${this.selected.customer.email
                       ? html` · ${this.selected.customer.email}`
-                      : null}`
+                      : nothing}`
                 : html`${sv.customer.newCustomer}: ${this.selected.customer.name}`}
               <div class="actions" style="margin-top: 0.5rem">
-                <button type="button" @click=${this.clear}>${sv.customer.change}</button>
+                <wa-button size="small" variant="neutral" appearance="outlined" @click=${this.clear}>
+                  ${sv.customer.change}
+                </wa-button>
               </div>
             </div>
           `
-        : null}
+        : nothing}
 
       ${!this.selected && this.results.length > 0
         ? html`
@@ -211,47 +187,67 @@ export class TkCustomerPicker extends LitElement {
               ${this.results.map(
                 (c) => html`
                   <li>
-                    <button type="button" @click=${() => this.pickExisting(c)}>
-                      <strong>${c.name}</strong>
-                      ${c.email ? html`<div class="muted">${c.email}</div>` : null}
-                    </button>
+                    <wa-button
+                      variant="neutral"
+                      appearance="plain"
+                      @click=${() => this.pickExisting(c)}
+                    >
+                      <span class="result">
+                        <strong>${c.name}</strong>
+                        ${c.email ? html`<span class="muted">${c.email}</span>` : nothing}
+                      </span>
+                    </wa-button>
                   </li>
                 `,
               )}
             </ul>
           `
-        : null}
+        : nothing}
 
       ${!this.selected
         ? html`
             <div class="actions">
-              <button type="button" @click=${() => (this.showCreate = !this.showCreate)}>
+              <wa-button
+                size="small"
+                variant="neutral"
+                appearance="outlined"
+                @click=${() => (this.showCreate = !this.showCreate)}
+              >
                 ${sv.customer.createToggle}
-              </button>
-              ${this.searching ? html`<span class="muted">${sv.customer.searching}</span>` : null}
+              </wa-button>
+              ${this.searching ? html`<wa-spinner style="font-size: 1rem"></wa-spinner>` : nothing}
             </div>
           `
-        : null}
+        : nothing}
 
       ${this.showCreate && !this.selected
         ? html`
             <div class="create">
-              <label>
-                ${sv.customer.name}
-                <input .value=${this.createName} @input=${(e: Event) => (this.createName = (e.target as HTMLInputElement).value)} />
-              </label>
-              <label>
-                ${sv.customer.email}
-                <input type="email" .value=${this.createEmail} @input=${(e: Event) => (this.createEmail = (e.target as HTMLInputElement).value)} />
-              </label>
-              <label>
-                ${sv.customer.phone}
-                <input .value=${this.createPhone} @input=${(e: Event) => (this.createPhone = (e.target as HTMLInputElement).value)} />
-              </label>
-              <button type="button" @click=${this.confirmCreate}>${sv.customer.useNew}</button>
+              <wa-input
+                label=${sv.customer.name}
+                .value=${this.createName}
+                @input=${(e: Event) =>
+                  (this.createName = (e.target as HTMLInputElement).value ?? '')}
+              ></wa-input>
+              <wa-input
+                type="email"
+                label=${sv.customer.email}
+                .value=${this.createEmail}
+                @input=${(e: Event) =>
+                  (this.createEmail = (e.target as HTMLInputElement).value ?? '')}
+              ></wa-input>
+              <wa-input
+                label=${sv.customer.phone}
+                .value=${this.createPhone}
+                @input=${(e: Event) =>
+                  (this.createPhone = (e.target as HTMLInputElement).value ?? '')}
+              ></wa-input>
+              <wa-button variant="brand" @click=${this.confirmCreate}>
+                ${sv.customer.useNew}
+              </wa-button>
             </div>
           `
-        : null}
+        : nothing}
     `;
   }
 }

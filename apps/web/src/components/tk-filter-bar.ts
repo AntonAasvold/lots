@@ -1,5 +1,8 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/option/option.js';
+import '@awesome.me/webawesome/dist/components/select/select.js';
 import { sv } from '../i18n/sv.ts';
 
 export type FilterState = {
@@ -33,30 +36,8 @@ export class TkFilterBar extends LitElement {
       gap: var(--tk-space-3);
       align-items: end;
     }
-    label {
-      display: grid;
-      gap: 0.25rem;
-      font-size: 0.75rem;
-      color: var(--tk-ink-muted);
-    }
-    select {
+    wa-select {
       min-width: 10rem;
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.5rem;
-      background: var(--tk-panel);
-      font: inherit;
-    }
-    button {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-panel);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.7rem;
-      cursor: pointer;
-      font: inherit;
-    }
-    button:hover {
-      background: var(--tk-accent-soft);
     }
   `;
 
@@ -91,29 +72,25 @@ export class TkFilterBar extends LitElement {
   override render() {
     return html`
       <div class="bar">
-        <label>
-          ${sv.list.status}
-          <select @change=${this.onStatus}>
-            <option value="">${sv.list.any}</option>
-            ${STATUSES.map(
-              (s) => html`
-                <option value=${s} ?selected=${this.status[0] === s}>${sv.status[s]}</option>
-              `,
-            )}
-          </select>
-        </label>
-        <label>
-          ${sv.list.priority}
-          <select @change=${this.onPriority}>
-            <option value="">${sv.list.any}</option>
-            ${PRIORITIES.map(
-              (p) => html`
-                <option value=${p} ?selected=${this.priority[0] === p}>${sv.priority[p]}</option>
-              `,
-            )}
-          </select>
-        </label>
-        <button type="button" @click=${this.clear}>${sv.list.clearFilters}</button>
+        <wa-select
+          label=${sv.list.status}
+          value=${this.status[0] ?? ''}
+          @change=${this.onStatus}
+        >
+          <wa-option value="">${sv.list.any}</wa-option>
+          ${STATUSES.map((s) => html`<wa-option value=${s}>${sv.status[s]}</wa-option>`)}
+        </wa-select>
+        <wa-select
+          label=${sv.list.priority}
+          value=${this.priority[0] ?? ''}
+          @change=${this.onPriority}
+        >
+          <wa-option value="">${sv.list.any}</wa-option>
+          ${PRIORITIES.map((p) => html`<wa-option value=${p}>${sv.priority[p]}</wa-option>`)}
+        </wa-select>
+        <wa-button variant="neutral" appearance="outlined" @click=${this.clear}>
+          ${sv.list.clearFilters}
+        </wa-button>
       </div>
     `;
   }

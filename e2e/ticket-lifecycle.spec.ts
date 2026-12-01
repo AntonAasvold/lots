@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loginAs } from './helpers/auth.ts';
 
+async function setWaSelectValue(page: Page, selector: string, value: string): Promise<void> {
+  await page.locator(selector).evaluate((el, next) => {
+    const select = el as HTMLSelectElement;
+    select.value = next;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
 async function createTicket(page: Page, subject: string): Promise<number> {
   await page.getByRole('link', { name: 'Nytt ärende' }).click();
   await expect(page.getByRole('heading', { name: 'Nytt ärende' })).toBeVisible();
@@ -12,7 +20,8 @@ async function createTicket(page: Page, subject: string): Promise<number> {
 
   await page.getByLabel('Ämne').fill(subject);
   await page.getByLabel('Beskrivning').fill('Playwright-flöde skapa → svara → lös → stäng.');
-  await page.getByLabel('Grupp').selectOption({ label: 'Support' });
+  await page.getByRole('combobox', { name: 'Grupp' }).click();
+  await page.getByRole('option', { name: 'Support' }).click();
   await page.getByRole('button', { name: 'Skapa ärende' }).click();
 
   await expect(page).toHaveURL(/\/tickets\/\d+/);
@@ -22,7 +31,7 @@ async function createTicket(page: Page, subject: string): Promise<number> {
 }
 
 async function setStatus(page: Page, status: 'resolved' | 'closed'): Promise<void> {
-  await page.locator('tk-ticket-sidebar select[name="status"]').selectOption(status);
+  await setWaSelectValue(page, 'tk-ticket-sidebar wa-select[name="status"]', status);
   const label = status === 'resolved' ? 'Löst' : 'Stängd';
   await expect(page.locator('tk-ticket-view tk-status-badge').getByText(label)).toBeVisible();
 }
@@ -55,7 +64,7 @@ test.describe('F3-06 handläggarflöde', () => {
       await expect(page2.getByRole('heading', { name: subject })).toBeVisible();
 
       const composer = page1.locator('tk-composer');
-      await composer.locator('textarea').fill(reply);
+      await composer.locator('wa-textarea').locator('textarea').fill(reply);
       await composer.getByRole('button', { name: 'Skicka' }).click();
       await expect(page1.locator('tk-message').getByText(reply)).toBeVisible();
 
