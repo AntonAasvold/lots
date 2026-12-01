@@ -10,7 +10,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 ## Fas 0 – Grund och repo
 
-- [ ] **F0-01 Workspaces och verktyg.** Rot-`package.json` med npm workspaces (`modules/*`, `apps/*`), `tsconfig` strict, `node --test` med tsx, ESLint, `.node-version` 24. Ett trivialt test per workspace.
+- [x] **F0-01 Workspaces och verktyg.** Rot-`package.json` med npm workspaces (`modules/*`, `apps/*`), `tsconfig` strict, `node --test` med tsx, ESLint, `.node-version` 24. Ett trivialt test per workspace.
   *Klart när:* `npm install && npm run typecheck && npm run lint && npm test` är grönt.
 - [ ] **F0-02 Lokal miljö.** `compose.dev.yaml` med Postgres 18, Keycloak (importerad realm `lots`, klient för web och api, testanvändarna `admin`, `agent1`–`agent3`) och MinIO med bucket. `.env.example`.
   *Klart när:* `docker compose -f compose.dev.yaml up -d --wait` startar allt friskt och Keycloak ger en token för `agent1`.
