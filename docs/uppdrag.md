@@ -16,7 +16,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
   *Klart när:* `docker compose -f compose.dev.yaml up -d --wait` startar allt friskt och Keycloak ger en token för `agent1`.
 - [x] **F0-03 Migreringar och scheman.** dbmate som i Petvold, `npm run migrate`, första migreringen skapar scheman `identity`, `customers`, `tickets`, `integrations` med var sin roll, samt tilläggen `pg_trgm`, `pgcrypto`, `unaccent`. Testdatabas för `test:db`.
   *Klart när:* migreringen körs mot tom databas och ett test verifierar att en modulroll inte kan läsa ett annat schema.
-- [ ] **F0-04 Appskal.** `apps/api` (Hono med `/healthz`, `/readyz`, `X-Request-Id`, JSON-loggar), `apps/worker` (startar, loggar, stänger snyggt), `apps/web` (Vite + Lit, en tom `tk-app`). `npm run dev` startar alla tre.
+- [x] **F0-04 Appskal.** `apps/api` (Hono med `/healthz`, `/readyz`, `X-Request-Id`, JSON-loggar), `apps/worker` (startar, loggar, stänger snyggt), `apps/web` (Vite + Lit, en tom `tk-app`). `npm run dev` startar alla tre.
   *Klart när:* `curl localhost:<port>/readyz` svarar 200 när databasen nås och 503 när den inte gör det (test).
 - [ ] **F0-05 Containrar och CI.** Dockerfiles för `api`, `worker`, `web` (Caddy) och migreringsjobbet. GitHub Actions: typecheck, lint, test, test:db mot Postgres-tjänst, contracts:lint (tom stub ok). Images till GHCR vid merge till `main`.
   *Klart när:* CI är grön på en PR och images byggs lokalt med `docker build`.

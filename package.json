@@ -10,17 +10,19 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . && npm run typecheck -w @lots/web",
     "lint": "eslint .",
     "test": "node --import tsx --test \"modules/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
     "test:db": "node --env-file-if-exists=.env --import tsx --test --test-concurrency=1 \"db/test/*.test.ts\"",
     "migrate": "dbmate --wait --no-dump-schema up && dbmate --env TEST_DATABASE_URL --wait --no-dump-schema up",
-    "db:new": "dbmate new"
+    "db:new": "dbmate new",
+    "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @lots/api\" \"npm run dev -w @lots/worker\" \"npm run dev -w @lots/web\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
+    "concurrently": "^9.2.5",
     "eslint": "^10.16.0",
     "tsx": "^4",
     "typescript": "^5.9",
