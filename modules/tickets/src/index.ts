@@ -33,4 +33,15 @@ export {
   type TicketAccess,
 } from './policy.ts';
 
+export {
+  getTicketByNumber,
+  listAttachmentsForTicket,
+  listEventsForTicket,
+  listMessagesForTicket,
+  listTicketsForAgent,
+  type ListTicketsQuery,
+  type TicketQueue,
+  type TicketRow,
+} from './queries.ts';
+
 

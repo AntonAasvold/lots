@@ -1,7 +1,7 @@
 import { createId } from '@lots/common';
 import type { TicketStatus } from './status.ts';
 
-export type QueryResult = { rows: Array<Record<string, unknown>>; rowCount: number | null };
+export type QueryResult = { rows: Array<Record<string, unknown>>; rowCount?: number | null };
 
 export type SqlClient = {
   query: (text: string, params?: unknown[]) => Promise<QueryResult>;

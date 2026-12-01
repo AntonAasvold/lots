@@ -2,17 +2,16 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 16)
+## 2026-12-01 (pass 17)
 
 **Gjort**
-- F2-02: OIDC via `jose` + JWKS, `findOrCreateAgent`, `GET /agent/v1/me`. Keycloak-realm med `openid`-scope så access token får `sub`. Integrationstester gröna mot lokal Keycloak.
+- F2-03: `GET /agent/v1/tickets` (köer/filter/sök/cursor), `GET /tickets/{number}`, `GET /tickets/{number}/events` med policyfiltrering.
 
 **Nästa steg**
-1. F2-03: lista och läsa ärenden.
+1. F2-04: skriva ärenden och meddelanden.
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra.
 - Specen: externa anrop med uuid vs `tkt_`-id. Förslag: `tkt_`-id eller `number`.
-- Statusövergångsmatrisen i `modules/tickets/src/status.ts` är föreslagen – granska gärna.
-- Efter Keycloak-realmändring: `drop database keycloak` + restart om gammal import saknar `sub`.
+- Statusövergångsmatrisen är föreslagen – granska gärna.
 - `minio/minio` pull-begränsning; `cleanstart/minio` lokalt.
