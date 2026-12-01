@@ -32,12 +32,24 @@ export {
 } from './api-clients.ts';
 
 export {
+  WEBHOOK_CLAIM_LEASE_MS,
+  WEBHOOK_REQUEST_TIMEOUT_MS,
+  WEBHOOK_RETRY_DELAYS_MS,
+  claimDueWebhookDeliveries,
+  deliverDueWebhooksOnce,
   endpointAcceptsEvent,
   enqueueWebhookDeliveries,
   listActiveWebhookEndpoints,
+  nextWebhookAttemptAt,
+  recordWebhookAttempt,
+  sendWebhookDelivery,
+  signWebhookBody,
   toCloudEvent,
+  verifyWebhookSignature,
   versionEventType,
   type CloudEvent,
+  type DueWebhookDelivery,
   type WebhookDelivery,
   type WebhookEndpoint,
+  type WebhookTransport,
 } from './webhooks.ts';

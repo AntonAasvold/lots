@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { deliverDueWebhooksOnce } from '@lots/integrations';
 import { log } from './log.ts';
 import { relayOutboxOnce } from './relay.ts';
 
@@ -25,12 +26,16 @@ async function tick(): Promise<void> {
   if (stopping || tickRunning) return;
   tickRunning = true;
   try {
-    const result = await relayOutboxOnce(db, batchSize);
-    if (result.processed > 0) {
-      log('info', 'outbox relay', result);
+    const relay = await relayOutboxOnce(db, batchSize);
+    if (relay.processed > 0) {
+      log('info', 'outbox relay', relay);
+    }
+    const delivery = await deliverDueWebhooksOnce(db, { limit: batchSize });
+    if (delivery.delivered + delivery.pending + delivery.failed > 0) {
+      log('info', 'webhook delivery', delivery);
     }
   } catch (err) {
-    log('error', 'outbox relay failed', {
+    log('error', 'worker tick failed', {
       error: err instanceof Error ? err.message : String(err),
     });
   } finally {
