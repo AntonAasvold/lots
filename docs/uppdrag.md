@@ -30,7 +30,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 - [x] **F1-03 Integrations-tabeller.** `api_clients`, `webhook_endpoints`, `webhook_deliveries`, `inbox`, `idempotency_keys`, `integrations.outbox`.
 - [x] **F1-04 Kundvyer.** `customer_tickets` med kundvänlig status och `customer_messages` utan interna meddelanden (NFR-03).
   *Klart när:* test visar att ett internt meddelande aldrig syns i vyn (MSG-02).
-- [ ] **F1-05 Domänkod för ärenden.** Ren statusmaskin (TCK-02), kundsvar återöppnar (MSG-06), `first_response_at` (MSG-07), stängt kan ej återöppnas (TCK-09). Inga beroenden på databas.
+- [x] **F1-05 Domänkod för ärenden.** Ren statusmaskin (TCK-02), kundsvar återöppnar (MSG-06), `first_response_at` (MSG-07), stängt kan ej återöppnas (TCK-09). Inga beroenden på databas.
   *Klart när:* enhetstester täcker alla tillåtna och minst tre otillåtna övergångar.
 - [ ] **F1-06 Repository och transaktion.** Skrivväg som i en transaktion gör ändringen + `ticket_events` + outbox (INT-01, NFR-10).
   *Klart när:* test visar att en fel i outbox-skrivningen rullar tillbaka ändringen.
