@@ -1,0 +1,123 @@
+# Lokal utvecklingsmiljö för Lots. Kräver bara Docker Compose.
+# Start: docker compose -f compose.dev.yaml up -d --wait
+
+name: lots
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: lots
+      POSTGRES_PASSWORD: lots
+      POSTGRES_DB: lots
+    ports:
+      - "127.0.0.1:${LOTS_PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./dev/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U lots -d lots && psql -h 127.0.0.1 -U lots -d lots_test -c 'select 1' >/dev/null && psql -h 127.0.0.1 -U lots -d keycloak -c 'select 1' >/dev/null",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: lots
+      KC_DB_PASSWORD: lots
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:${LOTS_KEYCLOAK_PORT:-8081}:8080"
+      - "127.0.0.1:${LOTS_KEYCLOAK_MGMT_PORT:-9090}:9000"
+    volumes:
+      - ./dev/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 40s
+
+  # Official minio/minio is currently pull-restricted anonymously; cleanstart ships the MinIO binary.
+  minio:
+    image: cleanstart/minio:latest
+    user: "0:0"
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: lots
+      MINIO_ROOT_PASSWORD: lotslotslots
+    ports:
+      - "127.0.0.1:${LOTS_MINIO_API_PORT:-9002}:9000"
+      - "127.0.0.1:${LOTS_MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:9000/minio/health/live",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Hålls igång efter skapad bucket så att `docker compose ... --wait` lyckas
+  # (one-shot-containrar utan healthcheck gör att --wait avbryts).
+  minio-init:
+    image: amazon/aws-cli:2.27.50
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: lots
+      AWS_SECRET_ACCESS_KEY: lotslotslots
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        aws --endpoint-url http://minio:9000 s3 mb s3://lots || true
+        aws --endpoint-url http://minio:9000 s3api head-bucket --bucket lots
+        exec tail -f /dev/null
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "aws",
+          "--endpoint-url",
+          "http://minio:9000",
+          "s3api",
+          "head-bucket",
+          "--bucket",
+          "lots",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  pgdata:
+  miniodata:

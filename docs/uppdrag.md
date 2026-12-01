@@ -12,7 +12,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 - [x] **F0-01 Workspaces och verktyg.** Rot-`package.json` med npm workspaces (`modules/*`, `apps/*`), `tsconfig` strict, `node --test` med tsx, ESLint, `.node-version` 24. Ett trivialt test per workspace.
   *Klart när:* `npm install && npm run typecheck && npm run lint && npm test` är grönt.
-- [ ] **F0-02 Lokal miljö.** `compose.dev.yaml` med Postgres 18, Keycloak (importerad realm `lots`, klient för web och api, testanvändarna `admin`, `agent1`–`agent3`) och MinIO med bucket. `.env.example`.
+- [x] **F0-02 Lokal miljö.** `compose.dev.yaml` med Postgres 18, Keycloak (importerad realm `lots`, klient för web och api, testanvändarna `admin`, `agent1`–`agent3`) och MinIO med bucket. `.env.example`.
   *Klart när:* `docker compose -f compose.dev.yaml up -d --wait` startar allt friskt och Keycloak ger en token för `agent1`.
 - [ ] **F0-03 Migreringar och scheman.** dbmate som i Petvold, `npm run migrate`, första migreringen skapar scheman `identity`, `customers`, `tickets`, `integrations` med var sin roll, samt tilläggen `pg_trgm`, `pgcrypto`, `unaccent`. Testdatabas för `test:db`.
   *Klart när:* migreringen körs mot tom databas och ett test verifierar att en modulroll inte kan läsa ett annat schema.
