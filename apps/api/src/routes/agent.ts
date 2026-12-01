@@ -33,6 +33,7 @@ import {
 } from '../attachments.ts';
 import { findIdempotency, hashRequestBody, saveIdempotency } from '../idempotency.ts';
 import { problem } from '../problem.ts';
+import { adminRoutes } from './admin.ts';
 import { handleAgentStream, type ListenClient } from './stream.ts';
 
 type Variables = {
@@ -646,6 +647,8 @@ export function agentRoutes(
       createListenClient: opts.createListenClient,
     });
   });
+
+  app.route('/admin', adminRoutes(db));
 
   return app;
 }

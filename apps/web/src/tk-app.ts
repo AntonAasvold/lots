@@ -13,6 +13,7 @@ import './views/queue-view.ts';
 import './views/new-ticket-view.ts';
 import './views/customer-view.ts';
 import './views/help-view.ts';
+import './views/admin-api-clients-view.ts';
 import './components/tk-ticket-view.ts';
 import type { TkTopbar } from './components/tk-topbar.ts';
 import type { components } from './data/schema.d.ts';
@@ -249,7 +250,15 @@ export class TkApp extends LitElement {
       case 'help':
         return html`<tk-help-view></tk-help-view>`;
       case 'admin':
-        return this.renderPlaceholder(sv.shell.placeholderAdmin);
+        if (this.me?.role !== 'admin') {
+          return this.renderPlaceholder(sv.shell.unauthorized);
+        }
+        return html`
+          <tk-admin-api-clients-view
+            .api=${this.api}
+            .groups=${this.me.groups ?? []}
+          ></tk-admin-api-clients-view>
+        `;
       default:
         return html`
           <tk-queue-view
@@ -279,7 +288,7 @@ export class TkApp extends LitElement {
 
     return html`
       <div class="shell" @tk-search=${this.onSearch}>
-        <tk-sidebar .path=${this.path}></tk-sidebar>
+        <tk-sidebar .path=${this.path} .isAdmin=${this.me.role === 'admin'}></tk-sidebar>
         <tk-topbar
           .displayName=${this.me.display_name}
           .unreadCount=${this.unreadCount}

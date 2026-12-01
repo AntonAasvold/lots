@@ -2,18 +2,18 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 35)
+## 2026-12-01 (pass 36)
 
 **Gjort**
-- F4-05: `@lots/storage` med S3/MinIO- och Azure Blob-implementationer, MIME/storleksvalidering.
-- Signerade uppladdnings-URL:er (10 min) på agent- och integrations-API; `download_url` för `ready`-bilagor.
+- Backlog: UI tilldela annan handläggare (TCK-05) i `docs/uppdrag.md`.
+- F4-06: Admin `GET/POST /agent/v1/admin/api-clients` + adminvy (nyckel visas en gång, INT-02).
 
 **Nästa steg**
-1. Merga öppna PR:er (F4-02–F4-05).
-2. F4-06 Admin: API-klienter.
+1. Merga öppna PR:er (F4-02–F4-06).
+2. Fas 5 Kund-API (`F5-01`).
 
 **Öppet**
 - Statusövergångsmatrisen är föreslagen – granska gärna.
 - `minio/minio` pull-begränsning; `cleanstart/minio` lokalt.
-- Bilagor skapas som `pending`; markering till `ready` efter lyckad PUT saknas ännu (ingen complete-endpoint i kontraktet).
-- Nya beroenden: `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@azure/storage-blob` (motiverat: objektlagring enligt SPEC/NFR-05).
+- Bilagor skapas som `pending`; complete/`ready` saknas i kontraktet.
+- Backlog: tilldela annan handläggare i UI (TCK-05).

@@ -10,6 +10,7 @@ type NavItem = { href: string; label: string; icon: string };
 @customElement('tk-sidebar')
 export class TkSidebar extends LitElement {
   @property({ type: String }) path = '/';
+  @property({ type: Boolean }) isAdmin = false;
 
   static styles = css`
     :host {
@@ -97,6 +98,16 @@ export class TkSidebar extends LitElement {
           label: sv.nav.help,
           icon: 'book',
         })}
+        ${this.isAdmin
+          ? html`
+              <div class="section">${sv.nav.admin}</div>
+              ${this.navButton({
+                href: '/admin',
+                label: sv.admin.apiClients.title,
+                icon: 'key',
+              })}
+            `
+          : null}
       </nav>
     `;
   }
