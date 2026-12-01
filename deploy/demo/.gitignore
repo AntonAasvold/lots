@@ -1,0 +1,3 @@
+.env
+keycloak/lots-realm.json
+backups/

@@ -13,6 +13,15 @@ COPY tsconfig.json eslint.config.js ./
 COPY db ./db
 COPY contracts ./contracts
 RUN npm ci --no-audit --no-fund
+# Demo/Proxmox builds pass the public issuer; local/CI keep the Keycloak default.
+ARG VITE_API_BASE_URL=
+ARG VITE_OIDC_ISSUER=http://127.0.0.1:8081/realms/lots
+ARG VITE_OIDC_CLIENT_ID=lots-web
+ARG VITE_OIDC_SCOPE=openid profile email
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
+    VITE_OIDC_ISSUER=$VITE_OIDC_ISSUER \
+    VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID \
+    VITE_OIDC_SCOPE=$VITE_OIDC_SCOPE
 RUN npm run build -w @lots/web
 
 FROM node:24.22.2-bookworm-slim AS runtime-deps
@@ -33,6 +42,7 @@ FROM runtime-deps AS api
 COPY tsconfig.json ./
 COPY apps/api ./apps/api
 COPY modules ./modules
+COPY scripts ./scripts
 USER node
 ENV API_HOST=0.0.0.0
 ENV API_PORT=8080
