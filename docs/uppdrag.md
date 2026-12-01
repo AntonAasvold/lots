@@ -27,7 +27,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 - [x] **F1-01 Identity och customers.** Migreringar för `identity.agents`, `groups`, `group_members`, `customers.customers` (unik på `api_client_id, external_ref`). Id-generator med prefix i en gemensam modul.
 - [x] **F1-02 Tickets-tabeller.** `tickets.tickets` (sekvens för `number` från 10001), `messages`, `attachments`, `ticket_events`, `notifications`, `outbox`, enums (TCK-01–03, MSG-01–03). Index för köer (NFR-07). Triggers för `updated_at`, `search` och `NOTIFY ticket_changed`. Rollen saknar UPDATE/DELETE på `messages` och `ticket_events`.
-- [ ] **F1-03 Integrations-tabeller.** `api_clients`, `webhook_endpoints`, `webhook_deliveries`, `inbox`, `idempotency_keys`, `integrations.outbox`.
+- [x] **F1-03 Integrations-tabeller.** `api_clients`, `webhook_endpoints`, `webhook_deliveries`, `inbox`, `idempotency_keys`, `integrations.outbox`.
 - [ ] **F1-04 Kundvyer.** `customer_tickets` med kundvänlig status och `customer_messages` utan interna meddelanden (NFR-03).
   *Klart när:* test visar att ett internt meddelande aldrig syns i vyn (MSG-02).
 - [ ] **F1-05 Domänkod för ärenden.** Ren statusmaskin (TCK-02), kundsvar återöppnar (MSG-06), `first_response_at` (MSG-07), stängt kan ej återöppnas (TCK-09). Inga beroenden på databas.
