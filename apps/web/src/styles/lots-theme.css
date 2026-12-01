@@ -1,0 +1,70 @@
+/*
+ * Lots theme for Web Awesome 3 (core only, no Pro).
+ * Maps Web Awesome tokens to Lots tokens in tokens.css.
+ *
+ * Use: import webawesome.css, then tokens.css, then this file, and put
+ * class="wa-theme-lots" on <html>. Pattern from Petvold backoffice.
+ */
+@layer wa-theme {
+  .wa-theme-lots,
+  .wa-theme-lots .wa-light {
+    color: var(--wa-color-text-normal);
+    font-family: var(--wa-font-family-body);
+
+    --wa-color-surface-raised: var(--tk-panel);
+    --wa-color-surface-default: var(--tk-paper);
+    --wa-color-surface-lowered: var(--tk-accent-soft);
+    --wa-color-surface-border: var(--tk-line);
+    --wa-color-text-normal: var(--tk-ink);
+    --wa-color-text-quiet: var(--tk-ink-muted);
+    --wa-color-text-link: var(--tk-accent);
+    --wa-color-focus: var(--tk-focus);
+    --wa-color-shadow: transparent;
+
+    --wa-color-brand-fill-quiet: var(--tk-accent-soft);
+    --wa-color-brand-fill-normal: var(--tk-accent);
+    --wa-color-brand-fill-loud: var(--tk-accent);
+    --wa-color-brand-border-quiet: var(--tk-line);
+    --wa-color-brand-border-normal: var(--tk-accent);
+    --wa-color-brand-border-loud: var(--tk-accent-hover);
+    --wa-color-brand-on-quiet: var(--tk-accent);
+    --wa-color-brand-on-normal: #ffffff;
+    --wa-color-brand-on-loud: #ffffff;
+
+    --wa-color-neutral-fill-quiet: var(--tk-paper);
+    --wa-color-neutral-fill-normal: var(--tk-line);
+    --wa-color-neutral-fill-loud: var(--tk-ink-muted);
+    --wa-color-neutral-border-quiet: var(--tk-line);
+    --wa-color-neutral-border-normal: var(--tk-line);
+    --wa-color-neutral-border-loud: var(--tk-ink-muted);
+    --wa-color-neutral-on-quiet: var(--tk-ink);
+    --wa-color-neutral-on-normal: var(--tk-ink);
+    --wa-color-neutral-on-loud: #ffffff;
+
+    --wa-color-danger-fill-quiet: #fdf2f2;
+    --wa-color-danger-fill-normal: #f3d2d2;
+    --wa-color-danger-fill-loud: var(--tk-danger);
+    --wa-color-danger-border-quiet: var(--tk-danger);
+    --wa-color-danger-border-normal: var(--tk-danger);
+    --wa-color-danger-border-loud: var(--tk-danger);
+    --wa-color-danger-on-quiet: var(--tk-danger);
+    --wa-color-danger-on-normal: var(--tk-danger);
+    --wa-color-danger-on-loud: #ffffff;
+
+    --wa-font-family-body: var(--tk-font-sans);
+    --wa-font-family-heading: var(--tk-font-sans);
+    --wa-font-family-code: var(--tk-font-mono);
+
+    --wa-border-radius-s: calc(var(--tk-radius) - 2px);
+    --wa-border-radius-m: var(--tk-radius);
+    --wa-border-radius-l: calc(var(--tk-radius) + 2px);
+
+    --wa-shadow-s: none;
+    --wa-shadow-m: none;
+    --wa-shadow-l: none;
+  }
+
+  .wa-theme-lots {
+    color-scheme: light;
+  }
+}

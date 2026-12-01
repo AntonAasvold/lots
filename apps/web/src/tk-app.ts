@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Session } from './auth.ts';
 import { apiClient, subscribeAgentStream, TicketStore, unwrap, type Api, type SseHandle } from './data/index.ts';
@@ -268,9 +268,9 @@ export class TkApp extends LitElement {
       return html`
         <tk-login-view
           .busy=${this.signingIn}
+          .error=${this.error}
           @tk-sign-in=${() => void this.onSignIn()}
         ></tk-login-view>
-        ${this.error ? html`<p class="error center">${this.error}</p>` : nothing}
       `;
     }
 

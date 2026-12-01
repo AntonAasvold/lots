@@ -1,5 +1,8 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/badge/badge.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
 import { sv } from '../i18n/sv.ts';
 
 @customElement('tk-notifications')
@@ -9,33 +12,25 @@ export class TkNotifications extends LitElement {
   static styles = css`
     :host {
       display: inline-flex;
-    }
-    button {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-panel);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.7rem;
-      cursor: pointer;
-    }
-    .badge {
-      display: inline-block;
-      min-width: 1.25rem;
-      margin-left: 0.25rem;
-      padding: 0 0.3rem;
-      border-radius: 999px;
-      background: var(--tk-accent);
-      color: white;
-      font-size: 0.75rem;
-      text-align: center;
+      align-items: center;
     }
   `;
 
   override render() {
     return html`
-      <button type="button" aria-label=${sv.topbar.notifications} disabled>
+      <wa-button
+        variant="neutral"
+        appearance="outlined"
+        size="small"
+        aria-label=${sv.topbar.notifications}
+        disabled
+      >
+        <wa-icon slot="start" name="bell" aria-hidden="true"></wa-icon>
         ${sv.topbar.notifications}
-        ${this.count > 0 ? html`<span class="badge">${this.count}</span>` : null}
-      </button>
+        ${this.count > 0
+          ? html`<wa-badge variant="brand" pill>${this.count}</wa-badge>`
+          : nothing}
+      </wa-button>
     `;
   }
 }
