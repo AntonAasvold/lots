@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       'apps/web/vite.config.ts',
+      'scripts/**/*.mjs',
     ],
   },
   {

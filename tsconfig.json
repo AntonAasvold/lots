@@ -13,6 +13,8 @@
   "include": [
     "modules/*/src/**/*.ts",
     "modules/*/test/**/*.ts",
+    "modules/common/src/**/*.ts",
+    "modules/common/test/**/*.ts",
     "apps/api/src/**/*.ts",
     "apps/api/test/**/*.ts",
     "apps/worker/src/**/*.ts",
