@@ -83,6 +83,7 @@ export class TkHelpView extends LitElement {
         <div class="links">
           <a href=${apiDocs} target="_blank" rel="noreferrer">${sv.help.openApiDocs}</a>
           <a href="/api/v1/openapi.json" target="_blank" rel="noreferrer">Integrations OpenAPI</a>
+          <a href="/customer/v1/openapi.json" target="_blank" rel="noreferrer">Customer OpenAPI</a>
           <a href="/agent/v1/openapi.json" target="_blank" rel="noreferrer">Agent OpenAPI</a>
         </div>
       </wa-callout>
