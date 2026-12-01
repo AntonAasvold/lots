@@ -76,6 +76,7 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 - Klienten ser bara egna ärenden; annan klients resurs ger `404`.
 - Seedad demonyckel (endast lokalt) skrivs ut av `npm run seed`, t.ex. `tk_live_seed_lotsdemo-secret-value`.
 - Verifiera nyckeln med `GET /api/v1/whoami`.
+- Ärenden: `GET/POST /api/v1/tickets`, `GET/PATCH /api/v1/tickets/{id}`, meddelanden och händelser under samma resurs.
 
 ## Behörighet
 
