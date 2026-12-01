@@ -142,6 +142,9 @@ export class TkApp extends LitElement {
     this.bootstrapping = true;
     this.error = '';
     try {
+      if (!this.session) {
+        throw new Error('OIDC-session saknas');
+      }
       if (location.pathname === '/callback') {
         const next = await this.session.completeSignIn();
         history.replaceState(null, '', next);

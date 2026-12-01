@@ -14,7 +14,57 @@ if (!databaseUrl) {
 }
 
 const issuer = process.env.OIDC_ISSUER ?? 'http://127.0.0.1:8081/realms/lots';
+const keycloakAdminUser = process.env.KEYCLOAK_ADMIN ?? 'admin';
+const keycloakAdminPassword = process.env.KEYCLOAK_ADMIN_PASSWORD ?? 'admin';
 const db = new pg.Client({ connectionString: databaseUrl });
+
+/** Keycloak 26 puts `sub` in the `basic` scope; seed agents must use those subjects so login matches. */
+async function keycloakSubjectsByUsername(
+  usernames: string[],
+): Promise<Map<string, string>> {
+  const match = issuer.match(/^(https?:\/\/[^/]+)\/realms\/([^/]+)$/);
+  if (!match) {
+    throw new Error(`OIDC_ISSUER must look like http://host/realms/name, got ${issuer}`);
+  }
+  const [, base, realm] = match;
+  const tokenRes = await fetch(`${base}/realms/master/protocol/openid-connect/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'password',
+      client_id: 'admin-cli',
+      username: keycloakAdminUser,
+      password: keycloakAdminPassword,
+    }),
+  });
+  if (!tokenRes.ok) {
+    throw new Error(`Keycloak admin token failed: ${tokenRes.status}`);
+  }
+  const tokenJson = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenJson.access_token) {
+    throw new Error('Keycloak admin token missing access_token');
+  }
+
+  const out = new Map<string, string>();
+  for (const username of usernames) {
+    const usersRes = await fetch(
+      `${base}/admin/realms/${realm}/users?username=${encodeURIComponent(username)}&exact=true`,
+      { headers: { Authorization: `Bearer ${tokenJson.access_token}` } },
+    );
+    if (!usersRes.ok) {
+      throw new Error(`Keycloak user lookup failed for ${username}: ${usersRes.status}`);
+    }
+    const users = (await usersRes.json()) as Array<{ id?: string }>;
+    const id = users[0]?.id;
+    if (!id) {
+      throw new Error(
+        `Keycloak user ${username} not found in realm ${realm}. Is compose Keycloak up with lots-realm?`,
+      );
+    }
+    out.set(username, id);
+  }
+  return out;
+}
 
 const FIRST_NAMES = [
   'Ada',
@@ -64,7 +114,17 @@ async function clearSeedData(): Promise<void> {
   await db.query(`delete from customers.customers where metadata ? 'seed'`);
   await db.query(`delete from identity.group_members`);
   await db.query(`delete from identity.groups where id like 'grp_seed%'`);
-  await db.query(`delete from identity.agents where id like 'agt_seed%'`);
+  // Drop seed agents and any auto-created OIDC twins for the same demo emails.
+  await db.query(
+    `delete from identity.agents
+      where id like 'agt_seed%'
+         or email in (
+           'admin@example.com',
+           'agent1@example.com',
+           'agent2@example.com',
+           'agent3@example.com'
+         )`,
+  );
   await db.query(`delete from integrations.idempotency_keys`);
   await db.query(`delete from integrations.webhook_deliveries`);
   await db.query(`delete from integrations.webhook_endpoints`);
@@ -85,15 +145,17 @@ async function main(): Promise<void> {
     const groupIds = ['grp_seedsupport000000000000000001', 'grp_seedbilling000000000000000001'];
     const clientId = 'cli_seedportal0000000000000000001';
 
+    const subjects = await keycloakSubjectsByUsername(['admin', 'agent1', 'agent2', 'agent3']);
+
     await db.query(
       `insert into identity.agents (id, issuer, subject, display_name, email, role)
-       values ($1, $2, 'seed-admin', 'Ada Admin', 'admin@example.com', 'admin')`,
-      [adminId, issuer],
+       values ($1, $2, $3, 'Ada Admin', 'admin@example.com', 'admin')`,
+      [adminId, issuer, subjects.get('admin')],
     );
     const agentRows = [
-      [agentIds[0], 'seed-agent1', 'Alex Agent', 'agent1@example.com'],
-      [agentIds[1], 'seed-agent2', 'Sam Support', 'agent2@example.com'],
-      [agentIds[2], 'seed-agent3', 'Kim Handläggare', 'agent3@example.com'],
+      [agentIds[0], subjects.get('agent1')!, 'Alex Agent', 'agent1@example.com'],
+      [agentIds[1], subjects.get('agent2')!, 'Sam Support', 'agent2@example.com'],
+      [agentIds[2], subjects.get('agent3')!, 'Kim Handläggare', 'agent3@example.com'],
     ] as const;
     for (const [id, subject, name, email] of agentRows) {
       await db.query(
