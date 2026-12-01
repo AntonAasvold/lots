@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import type { SqlClient } from '@lots/identity';
@@ -72,6 +75,16 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   app.get('/healthz', (c) => c.json({ status: 'ok' }));
+
+  // F5-03: local demo of an external customer portal.
+  app.get('/portal', (c) => {
+    const html = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../examples/customer-portal/index.html'),
+      'utf8',
+    );
+    return c.html(html);
+  });
+  app.get('/portal/', (c) => c.redirect('/portal'));
 
   app.get('/readyz', async (c) => {
     try {

@@ -85,6 +85,7 @@ export class TkHelpView extends LitElement {
           <a href="/api/v1/openapi.json" target="_blank" rel="noreferrer">Integrations OpenAPI</a>
           <a href="/customer/v1/openapi.json" target="_blank" rel="noreferrer">Customer OpenAPI</a>
           <a href="/agent/v1/openapi.json" target="_blank" rel="noreferrer">Agent OpenAPI</a>
+          <a href="/portal" target="_blank" rel="noreferrer">Testportal</a>
         </div>
       </wa-callout>
       <wa-card>

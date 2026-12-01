@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
         '/agent': { target: apiTarget, changeOrigin: true },
         '/api': { target: apiTarget, changeOrigin: true },
         '/customer': { target: apiTarget, changeOrigin: true },
+        '/portal': { target: apiTarget, changeOrigin: true },
         '/docs': { target: apiTarget, changeOrigin: true },
         '/contracts': { target: apiTarget, changeOrigin: true },
         '/healthz': { target: apiTarget, changeOrigin: true },

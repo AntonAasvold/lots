@@ -19,6 +19,7 @@
     "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @lots/api\" \"npm run dev -w @lots/worker\" \"npm run dev -w @lots/web\"",
     "contracts:lint": "node --import tsx scripts/contracts-lint.ts",
     "seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
+    "portal:demo": "node --env-file-if-exists=.env --import tsx scripts/customer-portal-demo.ts",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
