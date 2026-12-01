@@ -2,13 +2,13 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 18)
+## 2026-12-01 (pass 19)
 
 **Gjort**
-- F2-04: `POST /agent/v1/tickets` med kund-upsert, `PATCH /tickets/{number}` (status/prio/grupp/tilldelning/taggar), `POST /tickets/{number}/messages` (publikt/internt, MSG-07), Idempotency-Key via `tickets.idempotency_keys`.
+- F2-05: `GET /customers` (sök/cursor), `GET /customers/{id}` med synliga ärenden, `GET/PATCH /notifications` (WRK-06). Tilldelning skapar notis till mottagaren.
 
 **Nästa steg**
-1. F2-05: kunder och notiser.
+1. F2-06: SSE `GET /stream` via LISTEN/NOTIFY.
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra.

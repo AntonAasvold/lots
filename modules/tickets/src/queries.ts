@@ -208,6 +208,21 @@ export async function getTicketByNumber(
   return ticket;
 }
 
+export async function listTicketsForCustomer(
+  client: SqlClient,
+  agent: AgentActor,
+  customerId: string,
+): Promise<TicketRow[]> {
+  const { rows } = await client.query(
+    `select * from tickets.tickets
+      where customer_id = $1
+      order by updated_at desc, id desc
+      limit 100`,
+    [customerId],
+  );
+  return rows.map(mapTicket).filter((t) => canReadTicket(agent, t));
+}
+
 export async function listMessagesForTicket(client: SqlClient, ticketId: string) {
   const { rows } = await client.query(
     `select id, ticket_id, body, internal, author_type, author_id, author_display_name, created_at

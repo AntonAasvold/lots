@@ -44,9 +44,17 @@ export {
   listEventsForTicket,
   listMessagesForTicket,
   listTicketsForAgent,
+  listTicketsForCustomer,
   type ListTicketsQuery,
   type TicketQueue,
   type TicketRow,
 } from './queries.ts';
+
+export {
+  insertNotification,
+  listNotificationsForAgent,
+  markNotificationsRead,
+  type NotificationRow,
+} from './notifications.ts';
 
 

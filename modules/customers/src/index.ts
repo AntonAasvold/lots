@@ -6,3 +6,10 @@ export {
   type SqlClient,
   type UpsertCustomerInput,
 } from './repository.ts';
+
+export {
+  getCustomerById,
+  listCustomers,
+  type CustomerDetail,
+  type CustomerSummary,
+} from './queries.ts';
