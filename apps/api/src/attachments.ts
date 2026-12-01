@@ -47,7 +47,7 @@ export async function createAttachmentUpload(opts: {
   store: ObjectStore;
   ticketId: string;
   body: CreateAttachmentRequest;
-  uploadedByType: 'agent' | 'integration';
+  uploadedByType: 'agent' | 'integration' | 'customer';
   actorId: string;
   limits?: AttachmentLimits;
 }): Promise<{ attachment_id: string; upload_url: string; expires_at: string }> {
