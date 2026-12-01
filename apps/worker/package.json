@@ -9,6 +9,13 @@
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx --watch src/main.ts",
     "start": "node --env-file-if-exists=../../.env --import tsx src/main.ts",
-    "test": "node --import tsx --test \"test/*.test.ts\""
+    "test": "node --env-file-if-exists=../../.env --import tsx --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@lots/common": "^0.1.0",
+    "@lots/customers": "^0.1.0",
+    "@lots/integrations": "^0.1.0",
+    "@lots/tickets": "^0.1.0",
+    "pg": "^8.23.1"
   }
 }

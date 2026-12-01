@@ -30,3 +30,14 @@ export {
   type CreateApiClientInput,
   type CreatedApiClient,
 } from './api-clients.ts';
+
+export {
+  endpointAcceptsEvent,
+  enqueueWebhookDeliveries,
+  listActiveWebhookEndpoints,
+  toCloudEvent,
+  versionEventType,
+  type CloudEvent,
+  type WebhookDelivery,
+  type WebhookEndpoint,
+} from './webhooks.ts';

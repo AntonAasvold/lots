@@ -76,4 +76,10 @@ export {
   type NotificationRow,
 } from './notifications.ts';
 
+export {
+  claimUnpublishedOutbox,
+  markOutboxPublished,
+  type OutboxRow,
+} from './outbox.ts';
+
 

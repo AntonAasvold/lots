@@ -78,7 +78,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 ## Fas 6 – Händelser och webhooks
 
 - [x] **F6-01 AsyncAPI-kontrakt** för de sex händelsetyperna.
-- [ ] **F6-02 Outbox-relä** i workern: läser outboxen, skapar `webhook_deliveries`.
+- [x] **F6-02 Outbox-relä** i workern: läser outboxen, skapar `webhook_deliveries`.
 - [ ] **F6-03 Leverans.** HMAC-signering, omförsök enligt schema, leveranslogg (INT-03, INT-04).
 - [ ] **F6-04 Admin: webhooks** och leveranslogg i API och UI.
 - [ ] **F6-05 Schemalagda jobb.** Auto-stängning efter 7 dagar (TCK-08), rensning av idempotensnycklar.

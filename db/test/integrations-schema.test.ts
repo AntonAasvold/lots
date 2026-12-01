@@ -37,8 +37,8 @@ test('F1-03: integrations_service can create a client, endpoint and delivery', a
       [endpointId, clientId],
     );
     await db.query(
-      `insert into integrations.webhook_deliveries (id, endpoint_id, event_id, status, attempts)
-       values ($1, $2, 'evt_1', 'pending', 0)`,
+      `insert into integrations.webhook_deliveries (id, endpoint_id, event_id, status, attempts, payload)
+       values ($1, $2, 'evt_1', 'pending', 0, '{"specversion":"1.0"}'::jsonb)`,
       [deliveryId, endpointId],
     );
     const { rows } = await db.query(
