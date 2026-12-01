@@ -2,14 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 22)
+## 2026-12-01 (pass 23)
 
 **Gjort**
-- F3-02: typad `openapi-fetch`-klient från `agent.yaml`, `TicketStore`-cache och SSE-prenumeration som uppdaterar cachen; `tk-app` använder klienten för `/me` och startar SSE efter inloggning.
+- F3-03: kölista med `tk-ticket-list`/`tk-ticket-row`, `tk-filter-bar`, `tk-search`, SSE-omladdning, tangentbord `j`/`k`/`Enter`/`/`.
 
 **Nästa steg**
 1. Merga öppna PR:er.
-2. F3-03: kölista (`tk-ticket-list`, filter, sök, `j`/`k`).
+2. F3-04: ärendevy (tråd, composer, sidopanel, tidslinje).
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra (implementerat i F3-01).
