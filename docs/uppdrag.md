@@ -34,7 +34,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
   *Klart när:* enhetstester täcker alla tillåtna och minst tre otillåtna övergångar.
 - [x] **F1-06 Repository och transaktion.** Skrivväg som i en transaktion gör ändringen + `ticket_events` + outbox (INT-01, NFR-10).
   *Klart när:* test visar att en fel i outbox-skrivningen rullar tillbaka ändringen.
-- [ ] **F1-07 Policyfunktioner.** `canReadTicket`, `canUpdateTicket` m.fl. per aktörstyp (agent, admin, integration, customer) (NFR-01).
+- [x] **F1-07 Policyfunktioner.** `canReadTicket`, `canUpdateTicket` m.fl. per aktörstyp (agent, admin, integration, customer) (NFR-01).
   *Klart när:* test: agent utan grupp ser inga ärenden; integrationsklient ser bara egna (INT-05).
 - [ ] **F1-08 Seed.** `npm run seed`: 1 admin, 3 agenter, 2 grupper, 1 API-klient, 20 kunder, 100 ärenden med meddelanden. Påhittat.
 
