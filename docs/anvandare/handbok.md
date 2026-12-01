@@ -71,6 +71,7 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 | Integrations OpenAPI | [/api/v1/openapi.json](/api/v1/openapi.json) |
 | Kund OpenAPI | [/customer/v1/openapi.json](/customer/v1/openapi.json) |
 | Agent OpenAPI | [/agent/v1/openapi.json](/agent/v1/openapi.json) |
+| Webhook AsyncAPI | [/contracts/events.yaml](/contracts/events.yaml) |
 | Testportal (lokal demo) | [/portal](/portal) |
 
 - Rate limit: 60 anrop per minut och klient (svar `429` med `Retry-After`).

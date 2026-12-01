@@ -103,6 +103,13 @@ export function createApp(deps: AppDeps): Hono {
   app.get('/contracts/common.yaml', (c) =>
     c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
   );
+  app.get('/contracts/events.yaml', (c) => {
+    const yaml = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../contracts/events.yaml'),
+      'utf8',
+    );
+    return c.body(yaml, 200, { 'content-type': 'application/yaml; charset=utf-8' });
+  });
   // Also expose common next to each surface so ./common.yaml resolves from openapi.yaml URLs.
   app.get('/agent/v1/common.yaml', (c) =>
     c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),

@@ -1,8 +1,8 @@
 /**
- * F2-01: lint OpenAPI contracts. Validates structure and Lots conventions.
+ * F2-01 / F6-01: lint OpenAPI + AsyncAPI contracts. Validates structure and Lots conventions.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import { parse as parseYaml } from 'yaml';
@@ -11,6 +11,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const contractsDir = join(root, 'contracts');
 
 type Json = Record<string, unknown>;
+
+const REQUIRED_EVENT_TYPES = [
+  'ticket.created.v1',
+  'ticket.updated.v1',
+  'ticket.status_changed.v1',
+  'ticket.assigned.v1',
+  'message.created.v1',
+  'ticket.closed.v1',
+] as const;
 
 function isObject(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -65,10 +74,8 @@ function pageSchemaOk(schema: Json | undefined, where: string, problems: string[
   }
 }
 
-async function lintFile(file: string): Promise<string[]> {
+async function lintOpenApi(file: string, doc: Json): Promise<string[]> {
   const problems: string[] = [];
-  const raw = readFileSync(file, 'utf8');
-  const doc = parseYaml(raw) as Json;
 
   if (doc.openapi !== '3.1.0') {
     problems.push(`${file}: openapi must be "3.1.0"`);
@@ -96,13 +103,79 @@ async function lintFile(file: string): Promise<string[]> {
       const content = isObject(res.content) ? res.content : {};
       const json = isObject(content['application/json']) ? content['application/json'] : undefined;
       const schema = json && isObject(json.schema) ? json.schema : undefined;
-      if (schema && isObject(schema.properties) && ('data' in schema.properties || 'items' in schema.properties)) {
+      if (
+        schema &&
+        isObject(schema.properties) &&
+        ('data' in schema.properties || 'items' in schema.properties)
+      ) {
         pageSchemaOk(schema, `${id} ${code}`, problems);
       }
     }
   }
 
   return problems;
+}
+
+/** F6-01: structural AsyncAPI checks without pulling a full AsyncAPI parser. */
+function lintAsyncApi(file: string, doc: Json): string[] {
+  const problems: string[] = [];
+  if (doc.asyncapi !== '3.0.0') {
+    problems.push(`${file}: asyncapi must be "3.0.0"`);
+  }
+
+  const messages = isObject(doc.components) && isObject(doc.components.messages)
+    ? doc.components.messages
+    : {};
+  const names = new Set(
+    Object.values(messages)
+      .filter(isObject)
+      .map((m) => m.name)
+      .filter((n): n is string => typeof n === 'string'),
+  );
+  for (const type of REQUIRED_EVENT_TYPES) {
+    if (!names.has(type)) {
+      problems.push(`${file}: missing message name ${type}`);
+    }
+  }
+
+  const channels = isObject(doc.channels) ? doc.channels : {};
+  if (!('webhookDeliveries' in channels)) {
+    problems.push(`${file}: missing channel webhookDeliveries`);
+  }
+
+  const operations = isObject(doc.operations) ? doc.operations : {};
+  const send = isObject(operations.sendWebhook) ? operations.sendWebhook : null;
+  if (!send || send.action !== 'send') {
+    problems.push(`${file}: operations.sendWebhook.action must be "send"`);
+  }
+
+  const envelope =
+    isObject(doc.components) &&
+    isObject(doc.components.schemas) &&
+    isObject(doc.components.schemas.CloudEventEnvelope)
+      ? doc.components.schemas.CloudEventEnvelope
+      : null;
+  if (!envelope) {
+    problems.push(`${file}: missing CloudEventEnvelope schema`);
+  } else {
+    const required = Array.isArray(envelope.required) ? envelope.required : [];
+    for (const field of ['specversion', 'id', 'type', 'source', 'subject', 'time', 'data']) {
+      if (!required.includes(field)) {
+        problems.push(`${file}: CloudEventEnvelope must require ${field}`);
+      }
+    }
+  }
+
+  return problems;
+}
+
+async function lintFile(file: string): Promise<string[]> {
+  const raw = readFileSync(file, 'utf8');
+  const doc = parseYaml(raw) as Json;
+  if (typeof doc.asyncapi === 'string') {
+    return lintAsyncApi(file, doc);
+  }
+  return lintOpenApi(file, doc);
 }
 
 const files = listContractFiles();
@@ -122,4 +195,8 @@ if (all.length) {
   process.exit(1);
 }
 
-console.log(`contracts:lint ok (${files.length} contract(s))`);
+const openapiCount = files.filter((f) => basename(f) !== 'events.yaml').length;
+const asyncapiCount = files.length - openapiCount;
+console.log(
+  `contracts:lint ok (${openapiCount} OpenAPI, ${asyncapiCount} AsyncAPI)`,
+);
