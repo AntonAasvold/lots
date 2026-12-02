@@ -88,6 +88,13 @@ Externa portaler anropar `/customer/v1` med API-nyckel (scope `customer`) och ku
 
 Lokalt: öppna [/portal](/portal) eller kör `npm run portal:demo` (seed-nyckel + t.ex. `cust-001`).
 
+## Webhooks
+
+Workern skickar CloudEvents till registrerade endpoints med headern
+`X-Signature: t=<unix>,v1=<hex>` (HMAC-SHA256 över `t + "." + body`).
+Misslyckade leveranser försöks om efter 1 min, 5 min, 30 min, 2 h och 12 h;
+därefter markeras de som misslyckade. AsyncAPI: [/contracts/events.yaml](/contracts/events.yaml).
+
 ## Admin: API-klienter
 
 Som admin: **Admin → API-klienter** i sidomenyn. Skapa klient med namn, scopes och valfri standardgrupp. Nyckeln (`tk_live_…`) visas **en gång** – spara den direkt.
