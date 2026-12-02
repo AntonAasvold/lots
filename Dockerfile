@@ -12,6 +12,7 @@ COPY modules ./modules
 COPY tsconfig.json eslint.config.js ./
 COPY db ./db
 COPY contracts ./contracts
+COPY docs/anvandare/handbok.md ./docs/anvandare/handbok.md
 RUN npm ci --no-audit --no-fund
 # Demo/Proxmox builds pass the public issuer; local/CI keep the Keycloak default.
 ARG VITE_API_BASE_URL=
