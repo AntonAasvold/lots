@@ -1,6 +1,7 @@
 import {
   canReadTicket,
   type AgentActor,
+  type CustomerActor,
   type IntegrationActor,
   type TicketAccess,
 } from './policy.ts';
@@ -471,4 +472,175 @@ export async function findTicketByExternalRef(
   );
   const row = rows[0];
   return row ? mapTicket(row) : null;
+}
+
+/** Customer-facing status from `tickets.customer_tickets`. */
+export const CUSTOMER_TICKET_STATUSES = [
+  'received',
+  'in_progress',
+  'awaiting_customer',
+  'closed',
+] as const;
+
+export type CustomerTicketStatus = (typeof CUSTOMER_TICKET_STATUSES)[number];
+
+export type CustomerTicketRow = {
+  id: string;
+  number: number;
+  subject: string;
+  description: string;
+  status: CustomerTicketStatus;
+  priority: string;
+  customer_id: string;
+  api_client_id: string | null;
+  external_ref: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+  first_response_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+};
+
+export type CustomerMessageRow = {
+  id: string;
+  ticket_id: string;
+  body: string;
+  author_type: string;
+  author_display_name: string | null;
+  created_at: string;
+};
+
+export type CustomerListQuery = {
+  status?: CustomerTicketStatus[];
+  limit?: number;
+  cursor?: string | null;
+};
+
+function mapCustomerTicket(row: Record<string, unknown>): CustomerTicketRow {
+  return {
+    id: String(row.id),
+    number: Number(row.number),
+    subject: String(row.subject),
+    description: row.description == null ? '' : String(row.description),
+    status: row.status as CustomerTicketStatus,
+    priority: String(row.priority),
+    customer_id: String(row.customer_id),
+    api_client_id: row.api_client_id == null ? null : String(row.api_client_id),
+    external_ref: row.external_ref == null ? null : String(row.external_ref),
+    source: String(row.source),
+    created_at: new Date(String(row.created_at)).toISOString(),
+    updated_at: new Date(String(row.updated_at)).toISOString(),
+    first_response_at: row.first_response_at
+      ? new Date(String(row.first_response_at)).toISOString()
+      : null,
+    resolved_at: row.resolved_at ? new Date(String(row.resolved_at)).toISOString() : null,
+    closed_at: row.closed_at ? new Date(String(row.closed_at)).toISOString() : null,
+  };
+}
+
+/**
+ * MSG-02 / NFR-03: list via `customer_tickets`, scoped to api_client_id + customer_id.
+ */
+export async function listCustomerTickets(
+  client: SqlClient,
+  actor: CustomerActor,
+  query: CustomerListQuery,
+): Promise<{ data: CustomerTicketRow[]; next_cursor: string | null }> {
+  const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
+  const params: unknown[] = [actor.api_client_id, actor.customer_id];
+  const where: string[] = ['t.api_client_id = $1', 't.customer_id = $2'];
+
+  if (query.status?.length) {
+    params.push(query.status);
+    where.push(`t.status = any($${params.length}::text[])`);
+  }
+  if (query.cursor) {
+    const c = decodeCursorStrict(query.cursor);
+    if (!PG_TIMESTAMP_RE.test(c.t)) throw new InvalidCursorError();
+    params.push(c.t, c.id);
+    where.push(`(t.updated_at, t.id) < ($${params.length - 1}::timestamptz, $${params.length}::text)`);
+  }
+
+  params.push(limit + 1);
+  const { rows } = await client.query(
+    `select t.*, t.updated_at::text as updated_at_cursor
+       from tickets.customer_tickets t
+      where ${where.join(' and ')}
+      order by t.updated_at desc, t.id desc
+      limit $${params.length}`,
+    params,
+  );
+
+  const pageRows = rows.slice(0, limit);
+  const data = pageRows.map(mapCustomerTicket);
+  const last = pageRows[pageRows.length - 1];
+  const next =
+    rows.length > limit && last
+      ? Buffer.from(
+          JSON.stringify({
+            t: String(last.updated_at_cursor),
+            id: String(last.id),
+          } satisfies CursorPayload),
+          'utf8',
+        ).toString('base64url')
+      : null;
+  return { data, next_cursor: next };
+}
+
+/** Get one customer-facing ticket; foreign client/customer → null (404). */
+export async function getCustomerTicket(
+  client: SqlClient,
+  actor: CustomerActor,
+  id: string,
+): Promise<CustomerTicketRow | null> {
+  const { rows } = await client.query(
+    `select * from tickets.customer_tickets
+      where id = $1 and api_client_id = $2 and customer_id = $3`,
+    [id, actor.api_client_id, actor.customer_id],
+  );
+  const row = rows[0];
+  return row ? mapCustomerTicket(row) : null;
+}
+
+/**
+ * Raw ticket for writes (MSG-06 / close), still scoped to client + customer.
+ * Policy is a second guard.
+ */
+export async function getTicketForCustomer(
+  client: SqlClient,
+  actor: CustomerActor,
+  id: string,
+): Promise<TicketRow | null> {
+  const { rows } = await client.query(
+    `select * from tickets.tickets
+      where id = $1 and api_client_id = $2 and customer_id = $3`,
+    [id, actor.api_client_id, actor.customer_id],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const ticket = mapTicket(row);
+  return canReadTicket(actor, ticket) ? ticket : null;
+}
+
+/** MSG-02: public messages only via `customer_messages`. */
+export async function listCustomerMessages(
+  client: SqlClient,
+  ticketId: string,
+): Promise<CustomerMessageRow[]> {
+  const { rows } = await client.query(
+    `select id, ticket_id, body, author_type, author_display_name, created_at
+       from tickets.customer_messages
+      where ticket_id = $1
+      order by created_at asc`,
+    [ticketId],
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    ticket_id: String(row.ticket_id),
+    body: String(row.body),
+    author_type: String(row.author_type),
+    author_display_name: row.author_display_name == null ? null : String(row.author_display_name),
+    created_at: new Date(String(row.created_at)).toISOString(),
+  }));
 }

@@ -19,6 +19,7 @@ import type { Ping } from './db.ts';
 import { docsPage } from './docs.ts';
 import { log } from './log.ts';
 import { agentRoutes } from './routes/agent.ts';
+import { customerRoutes } from './routes/customer.ts';
 import { integrationRoutes } from './routes/integration.ts';
 import type { ListenClient } from './routes/stream.ts';
 
@@ -144,6 +145,10 @@ export function createApp(deps: AppDeps): Hono {
 
   const customer = new Hono();
   customer.route('/', mountOpenApi('customer'));
+  if (deps.integrations) {
+    customer.use('*', apiKeyAuthMiddleware({ db: deps.integrations.db }));
+    customer.route('/', customerRoutes(deps.integrations.db, { storage: deps.storage }));
+  }
   app.route('/customer/v1', customer);
 
   return app;

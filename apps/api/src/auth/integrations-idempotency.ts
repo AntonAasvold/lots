@@ -15,10 +15,10 @@ type Variables = {
   idempotencyKey?: string;
 };
 
-/** Require Idempotency-Key on POST (integrations contract). */
+/** Require Idempotency-Key on POST/PUT (integrations + customer contracts). */
 export function requireIdempotencyKeyMiddleware(): MiddlewareHandler<{ Variables: Variables }> {
   return async (c, next) => {
-    if (c.req.method === 'POST') {
+    if (c.req.method === 'POST' || c.req.method === 'PUT') {
       const raw = c.req.header('Idempotency-Key');
       const key = raw?.trim().slice(0, 256);
       if (!key) {

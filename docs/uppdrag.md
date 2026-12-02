@@ -71,7 +71,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 ## Fas 5 – Kund-API
 
 - [x] **F5-01 Kontrakt** `contracts/customer.yaml`.
-- [ ] **F5-02 Endpoints** som bara läser via kundvyerna; kundsvar utlöser MSG-06 och notis.
+- [x] **F5-02 Endpoints** som bara läser via kundvyerna; kundsvar utlöser MSG-06 och notis.
 - [ ] **F5-03 Testportal.** Enkelt skript eller statisk sida som simulerar en extern portal.
   *Klart när (fas):* tester visar att interna meddelanden och fält aldrig syns.
 
