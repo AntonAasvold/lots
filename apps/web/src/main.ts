@@ -1,0 +1,1 @@
+import './tk-app.ts';
