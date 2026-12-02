@@ -19,6 +19,8 @@ export type CreateTicketInput = {
   api_client_id?: string | null;
   external_ref?: string | null;
   created_by?: string | null;
+  tags?: string[];
+  metadata?: Record<string, unknown>;
   actor_type: 'agent' | 'customer' | 'system' | 'integration';
   actor_id?: string | null;
 };
@@ -66,8 +68,8 @@ export async function insertTicketWithEventAndOutbox(
   const inserted = await client.query(
     `insert into tickets.tickets
        (id, subject, description, status, priority, group_id, assignee_id,
-        customer_id, source, api_client_id, external_ref, created_by)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        customer_id, source, api_client_id, external_ref, created_by, tags, metadata)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)
      returning id, number, subject, status`,
     [
       id,
@@ -82,6 +84,8 @@ export async function insertTicketWithEventAndOutbox(
       input.api_client_id ?? null,
       input.external_ref ?? null,
       input.created_by ?? null,
+      input.tags ?? [],
+      JSON.stringify(input.metadata ?? {}),
     ],
   );
 
@@ -120,6 +124,150 @@ export async function insertTicketWithEventAndOutbox(
     number: Number(row.number),
     subject: String(row.subject),
     status: row.status as TicketStatus,
+  };
+}
+
+export type UpdateTicketInput = {
+  ticket_id: string;
+  status: TicketStatus;
+  priority: string;
+  group_id: string | null;
+  assignee_id: string | null;
+  tags: string[];
+  first_response_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  actor_type: 'agent' | 'customer' | 'system' | 'integration';
+  actor_id?: string | null;
+  event_type: string;
+  event_data: Record<string, unknown>;
+};
+
+export async function updateTicketWithEventAndOutbox(
+  client: SqlClient,
+  input: UpdateTicketInput,
+  hooks: TicketWriteHooks = {},
+): Promise<void> {
+  await client.query(
+    `update tickets.tickets
+        set status = $2,
+            priority = $3,
+            group_id = $4,
+            assignee_id = $5,
+            tags = $6,
+            first_response_at = $7::timestamptz,
+            resolved_at = $8::timestamptz,
+            closed_at = $9::timestamptz
+      where id = $1`,
+    [
+      input.ticket_id,
+      input.status,
+      input.priority,
+      input.group_id,
+      input.assignee_id,
+      input.tags,
+      input.first_response_at,
+      input.resolved_at,
+      input.closed_at,
+    ],
+  );
+
+  await client.query(
+    `insert into tickets.ticket_events (ticket_id, type, actor_type, actor_id, data)
+     values ($1, $2, $3, $4, $5::jsonb)`,
+    [
+      input.ticket_id,
+      input.event_type,
+      input.actor_type,
+      input.actor_id ?? null,
+      JSON.stringify(input.event_data),
+    ],
+  );
+
+  await (hooks.writeOutbox ?? defaultWriteOutbox)(client, {
+    id: createId('evt'),
+    type: input.event_type,
+    subject: input.ticket_id,
+    data: { ticket_id: input.ticket_id, ...input.event_data },
+  });
+}
+
+export type CreateMessageInput = {
+  ticket_id: string;
+  body: string;
+  internal: boolean;
+  author_type: 'agent' | 'customer' | 'system' | 'integration';
+  author_id?: string | null;
+  author_display_name?: string | null;
+};
+
+export type CreatedMessage = {
+  id: string;
+  ticket_id: string;
+  body: string;
+  internal: boolean;
+  author_type: string;
+  author_id: string | null;
+  author_display_name: string | null;
+  created_at: string;
+};
+
+export async function insertMessageWithEventAndOutbox(
+  client: SqlClient,
+  input: CreateMessageInput,
+  hooks: TicketWriteHooks = {},
+): Promise<CreatedMessage> {
+  const id = createId('msg');
+  const inserted = await client.query(
+    `insert into tickets.messages
+       (id, ticket_id, body, internal, author_type, author_id, author_display_name)
+     values ($1,$2,$3,$4,$5,$6,$7)
+     returning id, ticket_id, body, internal, author_type, author_id, author_display_name, created_at`,
+    [
+      id,
+      input.ticket_id,
+      input.body,
+      input.internal,
+      input.author_type,
+      input.author_id ?? null,
+      input.author_display_name ?? null,
+    ],
+  );
+  const row = inserted.rows[0];
+  if (!row) throw new Error('message insert returned no row');
+
+  await client.query(
+    `insert into tickets.ticket_events (ticket_id, type, actor_type, actor_id, data)
+     values ($1, 'message.created', $2, $3, $4::jsonb)`,
+    [
+      input.ticket_id,
+      input.author_type,
+      input.author_id ?? null,
+      JSON.stringify({ message_id: id, internal: input.internal }),
+    ],
+  );
+
+  await (hooks.writeOutbox ?? defaultWriteOutbox)(client, {
+    id: createId('evt'),
+    type: 'message.created',
+    subject: input.ticket_id,
+    data: {
+      ticket_id: input.ticket_id,
+      message_id: id,
+      internal: input.internal,
+    },
+  });
+
+  return {
+    id: String(row.id),
+    ticket_id: String(row.ticket_id),
+    body: String(row.body),
+    internal: Boolean(row.internal),
+    author_type: String(row.author_type),
+    author_id: row.author_id == null ? null : String(row.author_id),
+    author_display_name:
+      row.author_display_name == null ? null : String(row.author_display_name),
+    created_at: new Date(String(row.created_at)).toISOString(),
   };
 }
 

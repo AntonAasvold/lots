@@ -14,12 +14,17 @@ export {
 } from './status.ts';
 
 export {
+  insertMessageWithEventAndOutbox,
   insertTicketWithEventAndOutbox,
+  updateTicketWithEventAndOutbox,
   withTransaction,
+  type CreateMessageInput,
   type CreateTicketInput,
+  type CreatedMessage,
   type CreatedTicket,
   type SqlClient,
   type TicketWriteHooks,
+  type UpdateTicketInput,
 } from './repository.ts';
 
 export {
