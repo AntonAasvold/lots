@@ -15,7 +15,7 @@ import {
 } from "../../chunks/chunk.PM4OOGCP.js";
 import "../../chunks/chunk.NRKYOGEO.js";
 import "../../chunks/chunk.HGBRCPUS.js";
-import "../../chunks/chunk.7VGCIHDG.js";
+import "../../chunks/chunk.763SWQQU.js";
 export {
   getDefaultIconFamily,
   getDefaultIconVariant,

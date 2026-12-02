@@ -8,7 +8,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const waRoot = join(root, 'node_modules/@awesome.me/webawesome/dist');
+// dist-cdn inlines Lit; plain `dist/` uses bare "lit" imports that browsers reject.
+const waRoot = join(root, 'node_modules/@awesome.me/webawesome/dist-cdn');
 const faSolid = join(root, 'node_modules/@fortawesome/fontawesome-free/svgs/solid');
 const outRoot = join(root, 'dev/keycloak/themes/lots/login/resources');
 const waOut = join(outRoot, 'webawesome');
@@ -21,14 +22,6 @@ const entryModules = [
   'components/callout/callout.js',
   'components/icon/icon.js',
   'components/icon/library.js',
-];
-
-const styleFiles = [
-  'styles/webawesome.css',
-  'styles/layers.css',
-  'styles/native.css',
-  'styles/utilities.css',
-  'styles/themes/default.css',
 ];
 
 const icons = ['eye', 'eye-slash', 'right-to-bracket', 'circle-exclamation'];
@@ -74,11 +67,8 @@ for (const rel of deps) {
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(join(waRoot, rel), dest);
 }
-for (const rel of styleFiles) {
-  const dest = join(waOut, rel);
-  mkdirSync(dirname(dest), { recursive: true });
-  cpSync(join(waRoot, rel), dest);
-}
+// Full styles tree (utilities/*, color/palettes/*, themes) — partial copy breaks rendering.
+cpSync(join(waRoot, 'styles'), join(waOut, 'styles'), { recursive: true });
 for (const name of icons) {
   const src = join(faSolid, `${name}.svg`);
   if (!existsSync(src)) throw new Error(`missing icon ${name}`);
@@ -106,4 +96,4 @@ await Promise.all([
 `,
 );
 
-console.log(`Synced ${deps.size} JS modules + ${styleFiles.length} styles + ${icons.length} icons → ${relative(root, waOut)}`);
+console.log(`Synced ${deps.size} JS modules + styles/ + ${icons.length} icons → ${relative(root, waOut)}`);
