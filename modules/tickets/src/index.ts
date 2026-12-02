@@ -22,3 +22,15 @@ export {
   type TicketWriteHooks,
 } from './repository.ts';
 
+export {
+  canReadInternalMessages,
+  canReadTicket,
+  canUpdateTicket,
+  type Actor,
+  type AgentActor,
+  type CustomerActor,
+  type IntegrationActor,
+  type TicketAccess,
+} from './policy.ts';
+
+
