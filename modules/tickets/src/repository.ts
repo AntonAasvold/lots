@@ -370,6 +370,65 @@ export async function insertAttachmentWithEventAndOutbox(
   };
 }
 
+/** Mark a pending attachment ready + event + outbox (MSG-05). */
+export async function markAttachmentReadyWithEventAndOutbox(
+  client: SqlClient,
+  input: {
+    ticket_id: string;
+    attachment_id: string;
+    actor_type: 'agent' | 'customer' | 'system' | 'integration';
+    actor_id?: string | null;
+  },
+  hooks: TicketWriteHooks = {},
+): Promise<CreatedAttachment | null> {
+  const updated = await client.query(
+    `update tickets.attachments
+        set status = 'ready'
+      where id = $1 and ticket_id = $2 and status = 'pending'
+      returning id, ticket_id, message_id, storage_key, filename, mime_type, size_bytes, status, created_at`,
+    [input.attachment_id, input.ticket_id],
+  );
+  const row = updated.rows[0];
+  if (!row) return null;
+
+  await client.query(
+    `insert into tickets.ticket_events (ticket_id, type, actor_type, actor_id, data)
+     values ($1, 'attachment.ready', $2, $3, $4::jsonb)`,
+    [
+      input.ticket_id,
+      input.actor_type,
+      input.actor_id ?? null,
+      JSON.stringify({
+        attachment_id: input.attachment_id,
+        status: { from: 'pending', to: 'ready' },
+      }),
+    ],
+  );
+
+  await (hooks.writeOutbox ?? defaultWriteOutbox)(client, {
+    id: createId('evt'),
+    type: 'attachment.ready',
+    subject: input.ticket_id,
+    data: {
+      ticket_id: input.ticket_id,
+      attachment_id: input.attachment_id,
+      status: 'ready',
+    },
+  });
+
+  return {
+    id: String(row.id),
+    ticket_id: String(row.ticket_id),
+    message_id: row.message_id == null ? null : String(row.message_id),
+    storage_key: String(row.storage_key),
+    filename: String(row.filename),
+    mime_type: String(row.mime_type),
+    size_bytes: Number(row.size_bytes),
+    status: String(row.status),
+    created_at: new Date(String(row.created_at)).toISOString(),
+  };
+}
+
 export async function withTransaction<T>(
   client: SqlClient & { query: SqlClient['query'] },
   fn: (tx: SqlClient) => Promise<T>,

@@ -29,6 +29,7 @@ import {
 } from '../auth/integrations-idempotency.ts';
 import {
   AttachmentValidationError,
+  completeAttachmentUpload,
   createAttachmentUpload,
   withSignedDownloadUrls,
 } from '../attachments.ts';
@@ -433,6 +434,57 @@ export function customerRoutes(
       }
       if (err instanceof Error && (err as Error & { code?: string }).code === 'validation') {
         return problem(c, 422, 'Unprocessable Entity', err.message);
+      }
+      throw err;
+    });
+  });
+
+  app.post('/customers/:ref/tickets/:id/attachments/:attachment_id/complete', async (c) => {
+    const client = c.get('apiClient');
+    const ref = c.req.param('ref').trim();
+    const ticketId = c.req.param('id');
+    const attachmentId = c.req.param('attachment_id');
+
+    const customer = await resolvePortalCustomer(db, client, ref);
+    const actor = asCustomerActor(client, customer.id);
+    const ticket = await getTicketForCustomer(db, actor, ticketId);
+    if (!ticket) return problem(c, 404, 'Not found');
+
+    return respondIdempotent(c, {
+      db,
+      body: { ref, ticket_id: ticketId, attachment_id: attachmentId, complete: true },
+      run: async () => {
+        const completed = await completeAttachmentUpload({
+          db,
+          ticketId: ticket.id,
+          attachmentId,
+          actorType: 'customer',
+          actorId: customer.id,
+          store: storage,
+        });
+        if (!completed) {
+          const err = new Error('Not found');
+          (err as Error & { code: string }).code = 'not_found';
+          throw err;
+        }
+        return {
+          status: 200,
+          body: {
+            id: completed.id,
+            ticket_id: completed.ticket_id,
+            message_id: completed.message_id,
+            filename: completed.filename,
+            mime_type: completed.mime_type,
+            size_bytes: completed.size_bytes,
+            status: completed.status,
+            download_url: completed.download_url,
+            created_at: completed.created_at,
+          },
+        };
+      },
+    }).catch((err: unknown) => {
+      if (err instanceof Error && (err as Error & { code?: string }).code === 'not_found') {
+        return problem(c, 404, 'Not found');
       }
       throw err;
     });

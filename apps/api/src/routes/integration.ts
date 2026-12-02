@@ -31,6 +31,7 @@ import {
 } from '../auth/integrations-idempotency.ts';
 import {
   AttachmentValidationError,
+  completeAttachmentUpload,
   createAttachmentUpload,
   withSignedDownloadUrls,
 } from '../attachments.ts';
@@ -518,6 +519,60 @@ export function integrationRoutes(
       throw err;
     });
   });
+
+  app.post(
+    '/tickets/:id/attachments/:attachment_id/complete',
+    requireScope('tickets:write'),
+    async (c) => {
+      const client = c.get('apiClient');
+      const actor = asIntegrationActor(client);
+      const ticketId = c.req.param('id');
+      const attachmentId = c.req.param('attachment_id');
+      const ticket = await getTicketForIntegration(db, actor, ticketId);
+      if (!ticket || !canUpdateTicket(actor, ticket)) {
+        return problem(c, 404, 'Not found');
+      }
+
+      return respondIdempotent(c, {
+        db,
+        body: { ticket_id: ticketId, attachment_id: attachmentId, complete: true },
+        run: async () => {
+          const completed = await completeAttachmentUpload({
+            db,
+            ticketId: ticket.id,
+            attachmentId,
+            actorType: 'integration',
+            actorId: client.id,
+            store: storage,
+          });
+          if (!completed) {
+            const err = new Error('Not found');
+            (err as Error & { code: string }).code = 'not_found';
+            throw err;
+          }
+          return {
+            status: 200,
+            body: {
+              id: completed.id,
+              ticket_id: completed.ticket_id,
+              message_id: completed.message_id,
+              filename: completed.filename,
+              mime_type: completed.mime_type,
+              size_bytes: completed.size_bytes,
+              status: completed.status,
+              download_url: completed.download_url,
+              created_at: completed.created_at,
+            },
+          };
+        },
+      }).catch((err: unknown) => {
+        if (err instanceof Error && (err as Error & { code?: string }).code === 'not_found') {
+          return problem(c, 404, 'Not found');
+        }
+        throw err;
+      });
+    },
+  );
 
   app.get('/tickets/:id/events', requireScope('tickets:read'), async (c) => {
     const actor = asIntegrationActor(c.get('apiClient'));
