@@ -1,17 +1,21 @@
 import { Hono } from 'hono';
 import type { AuthenticatedApiClient } from '../auth/api-key.ts';
+import { requireIdempotencyKeyMiddleware } from '../auth/integrations-idempotency.ts';
 
 type Variables = {
   requestId: string;
   apiClient: AuthenticatedApiClient;
+  idempotencyKey?: string;
 };
 
 /**
  * Authenticated integrations surface. Ticket endpoints land in F4-04;
- * F4-02 exposes whoami so key/scopes/rate-limit can be verified.
+ * F4-02 exposes whoami; F4-03 requires Idempotency-Key on all POST.
  */
 export function integrationRoutes(): Hono<{ Variables: Variables }> {
   const app = new Hono<{ Variables: Variables }>();
+
+  app.use('*', requireIdempotencyKeyMiddleware());
 
   app.get('/whoami', (c) => {
     const client = c.get('apiClient');
