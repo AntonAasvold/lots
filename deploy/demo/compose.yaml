@@ -32,6 +32,8 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       DEMO_DOMAIN: ${DEMO_DOMAIN}
+      # http://host (DEMO_TLS=off) eller bare domain for HTTPS (DEMO_TLS=http|duckdns).
+      DEMO_SITE_ADDRESS: ${DEMO_SITE_ADDRESS:-${DEMO_DOMAIN}}
       DEMO_TLS: ${DEMO_TLS:-http}
       DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
       DEMO_USER: ${DEMO_USER:-demo}
@@ -142,8 +144,8 @@ services:
       KC_HTTP_PORT: "8080"
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
-      # Full public URL required when hostname-backchannel-dynamic is true (Keycloak 26).
-      KC_HOSTNAME: ${DEMO_PUBLIC_URL}
+      # Public URL + /auth (KC_HTTP_RELATIVE_PATH) so issuer/authorization_endpoint match.
+      KC_HOSTNAME: ${DEMO_PUBLIC_URL}/auth
       KC_HOSTNAME_STRICT: "false"
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
