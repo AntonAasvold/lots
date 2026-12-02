@@ -140,6 +140,7 @@ export const sv = {
     assignee: 'Tilldelad',
     unassigned: 'Otilldelad',
     group: 'Grupp',
+    noGroup: 'Ingen grupp',
     source: 'Källa',
     tags: 'Taggar',
     keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status · sidopanel för annan agent',

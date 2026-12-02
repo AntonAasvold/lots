@@ -29,6 +29,7 @@ export class TkTicketView extends LitElement {
   @property({ attribute: false }) store: TicketStore | null = null;
   @property({ type: Number }) number = 0;
   @property({ type: String }) agentId = '';
+  @property({ attribute: false }) groups: components['schemas']['Group'][] = [];
 
   @state() private ticket: TicketDetail | null = null;
   @state() private events: TicketEvent[] = [];
@@ -249,6 +250,9 @@ export class TkTicketView extends LitElement {
         number: this.ticket.number,
         status: this.ticket.status,
       });
+      if (body.group_id !== undefined) {
+        await this.loadAgents(this.ticket.group_id ?? null);
+      }
     } catch (err) {
       const problem = err as { title?: string; detail?: string; message?: string };
       this.error = problem.detail ?? problem.title ?? problem.message ?? String(err);
@@ -330,6 +334,7 @@ export class TkTicketView extends LitElement {
           .ticket=${t}
           .events=${this.events}
           .agents=${this.agents}
+          .groups=${this.groups}
           .saving=${this.saving}
           @tk-patch=${(e: Event) =>
             void this.patch((e as CustomEvent<components['schemas']['PatchTicketRequest']>).detail)}

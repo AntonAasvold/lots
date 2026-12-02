@@ -15,12 +15,14 @@ type TicketEvent = components['schemas']['TicketEvent'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 
 type AgentSummary = components['schemas']['AgentSummary'];
+type Group = components['schemas']['Group'];
 
 @customElement('tk-ticket-sidebar')
 export class TkTicketSidebar extends LitElement {
   @property({ attribute: false }) ticket: TicketDetail | null = null;
   @property({ attribute: false }) events: TicketEvent[] = [];
   @property({ attribute: false }) agents: AgentSummary[] = [];
+  @property({ attribute: false }) groups: Group[] = [];
   @property({ type: Boolean }) saving = false;
 
   static styles = css`
@@ -103,6 +105,12 @@ export class TkTicketSidebar extends LitElement {
     this.patch({ assignee_id: value ? value : null });
   }
 
+  private onGroup(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    // TCK-05: clearing assignee avoids an agent outside the new group.
+    this.patch({ group_id: value ? value : null, assignee_id: null });
+  }
+
   override render() {
     const t = this.ticket;
     if (!t) return html``;
@@ -113,6 +121,14 @@ export class TkTicketSidebar extends LitElement {
         display_name: t.assignee_id,
         email: 'unknown@example.com',
         role: 'agent',
+        active: true,
+      });
+    }
+    const groupOptions = [...this.groups];
+    if (t.group_id && !groupOptions.some((g) => g.id === t.group_id)) {
+      groupOptions.unshift({
+        id: t.group_id,
+        name: t.group_id,
         active: true,
       });
     }
@@ -140,6 +156,17 @@ export class TkTicketSidebar extends LitElement {
             >
               ${PRIORITIES.map(
                 (p) => html`<wa-option value=${p}>${sv.priority[p]}</wa-option>`,
+              )}
+            </wa-select>
+            <wa-select
+              label=${sv.ticket.group}
+              value=${t.group_id ?? ''}
+              ?disabled=${this.saving || groupOptions.length === 0}
+              @change=${this.onGroup}
+            >
+              <wa-option value="">${sv.ticket.noGroup}</wa-option>
+              ${groupOptions.map(
+                (g) => html`<wa-option value=${g.id}>${g.name}</wa-option>`,
               )}
             </wa-select>
             <wa-select
@@ -182,10 +209,6 @@ export class TkTicketSidebar extends LitElement {
                 >${t.customer_name || t.customer_id}</a
               >
             </dd>
-          </div>
-          <div>
-            <dt>${sv.ticket.group}</dt>
-            <dd>${t.group_id ?? '—'}</dd>
           </div>
           <div>
             <dt>${sv.ticket.source}</dt>

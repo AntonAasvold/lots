@@ -249,6 +249,7 @@ export class TkApp extends LitElement {
             .store=${this.store}
             .number=${Number(matched?.params.number ?? 0)}
             .agentId=${this.me?.id ?? ''}
+            .groups=${this.me?.groups ?? []}
           ></tk-ticket-view>
         `;
       case 'ticket-new':
