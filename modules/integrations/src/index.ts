@@ -22,3 +22,11 @@ export {
   saveIdempotency,
   type IdempotencyRecord,
 } from './idempotency.ts';
+
+export {
+  InvalidApiClientError,
+  createApiClient,
+  listApiClients,
+  type CreateApiClientInput,
+  type CreatedApiClient,
+} from './api-clients.ts';

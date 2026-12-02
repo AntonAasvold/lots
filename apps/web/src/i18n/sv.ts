@@ -36,6 +36,27 @@ export const sv = {
     loading: 'Dirigerar om…',
   },
 
+  admin: {
+    apiClients: {
+      title: 'API-klienter',
+      intro: 'Skapa integrationsklienter. API-nyckeln visas bara en gång efter skapande.',
+      create: 'Skapa klient',
+      creating: 'Skapar…',
+      list: 'Befintliga klienter',
+      empty: 'Inga API-klienter ännu.',
+      name: 'Namn',
+      scopes: 'Scopes',
+      defaultGroup: 'Standardgrupp',
+      noGroup: 'Ingen',
+      prefix: 'Prefix',
+      active: 'Aktiv',
+      yes: 'Ja',
+      no: 'Nej',
+      keyOnce: 'Spara nyckeln nu – den visas inte igen:',
+      validation: 'Ange namn och minst ett scope.',
+    },
+  },
+
   shell: {
     loading: 'Laddar…',
     unauthorized: 'Du är inte inloggad.',

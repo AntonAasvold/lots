@@ -79,8 +79,12 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 - Ärenden: `GET/POST /api/v1/tickets`, `GET/PATCH /api/v1/tickets/{id}`, meddelanden och händelser under samma resurs.
 - Bilagor: `POST /api/v1/tickets/{id}/attachments` ger en signerad uppladdnings-URL (max 25 MB, tillåtna MIME). Filen går direkt till objektlagringen, inte via API:t.
 
+## Admin: API-klienter
+
+Som admin: **Admin → API-klienter** i sidomenyn. Skapa klient med namn, scopes och valfri standardgrupp. Nyckeln (`tk_live_…`) visas **en gång** – spara den direkt.
+
 ## Behörighet
 
 - Handläggare ser ärenden i sina grupper eller där de är tilldelade.
-- Admin ser allt och kan senare administrera klienter/webhooks.
+- Admin ser allt och kan skapa API-klienter (nyckeln visas en gång).
 - Integrationsklienter ser bara egna ärenden (fel klient → 404, inte 403).
