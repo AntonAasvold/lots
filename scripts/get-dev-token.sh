@@ -15,7 +15,8 @@ response="$(curl -sS -X POST "${ISSUER}/protocol/openid-connect/token" \
   -d "client_id=${CLIENT_ID}" \
   -d "client_secret=${CLIENT_SECRET}" \
   -d "username=${USER_NAME}" \
-  -d "password=${PASSWORD}")"
+  -d "password=${PASSWORD}" \
+  -d "scope=openid profile email")"
 
 access_token="$(printf '%s' "${response}" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(!d.access_token){console.error(JSON.stringify(d,null,2)); process.exit(1)}; process.stdout.write(d.access_token)')"
 

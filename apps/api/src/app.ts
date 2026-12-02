@@ -1,10 +1,23 @@
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
+import type { SqlClient } from '@lots/identity';
+import {
+  createJwks,
+  oidcAuthMiddleware,
+  type OidcConfig,
+} from './auth/oidc.ts';
 import type { Ping } from './db.ts';
 import { log } from './log.ts';
+import { agentRoutes } from './routes/agent.ts';
 
 export type AppDeps = {
   ping: Ping;
+  oidc?: {
+    config: OidcConfig;
+    db: SqlClient;
+    jwks?: ReturnType<typeof createJwks>;
+    verify?: Parameters<typeof oidcAuthMiddleware>[0]['verify'];
+  };
 };
 
 export function createApp(deps: AppDeps): Hono {
@@ -38,6 +51,21 @@ export function createApp(deps: AppDeps): Hono {
       return c.json({ status: 'not_ready' }, 503);
     }
   });
+
+  if (deps.oidc) {
+    const agent = new Hono();
+    agent.use(
+      '*',
+      oidcAuthMiddleware({
+        config: deps.oidc.config,
+        jwks: deps.oidc.jwks ?? createJwks(deps.oidc.config.issuer),
+        db: deps.oidc.db,
+        verify: deps.oidc.verify,
+      }),
+    );
+    agent.route('/', agentRoutes());
+    app.route('/agent/v1', agent);
+  }
 
   return app;
 }
