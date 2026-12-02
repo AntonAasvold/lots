@@ -91,6 +91,12 @@ export class TkSidebar extends LitElement {
           label: sv.nav.newTicket,
           icon: 'plus',
         })}
+        <div class="section">${sv.nav.help}</div>
+        ${this.navButton({
+          href: '/help',
+          label: sv.nav.help,
+          icon: 'book',
+        })}
       </nav>
     `;
   }

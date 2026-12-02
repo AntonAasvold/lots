@@ -20,6 +20,7 @@
   "dependencies": {
     "@awesome.me/webawesome": "3.15.0",
     "lit": "^3.3.2",
+    "marked": "^15.0.12",
     "oidc-client-ts": "^3.5.0",
     "openapi-fetch": "^0.17.0"
   },

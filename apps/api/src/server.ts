@@ -22,24 +22,28 @@ const port = Number(process.env.API_PORT ?? process.env.PORT ?? 18080);
 const hostname = process.env.API_HOST ?? '127.0.0.1';
 
 const pool = new pg.Pool({ connectionString: databaseUrl });
+const sql = {
+  query: (text: string, params?: unknown[]) => pool.query(text, params),
+};
 const app = createApp({
   ping: pingFromDatabaseUrl(databaseUrl),
   oidc: {
     config: { issuer: oidcIssuer, audience: oidcAudience },
     jwks: createJwks(oidcIssuer),
-    db: {
-      query: (text, params) => pool.query(text, params),
-    },
+    db: sql,
     createListenClient: async () => {
       const client = new pg.Client({ connectionString: databaseUrl });
       await client.connect();
       return client;
     },
   },
+  integrations: { db: sql },
+  docsDefaultApiKey: process.env.DOCS_DEFAULT_API_KEY,
 });
 
 const server = serve({ port, hostname, fetch: app.fetch }, (info) => {
   log('info', 'api listening', { host: hostname, port: info.port });
+  log('info', 'api docs', { docs: `http://${hostname}:${info.port}/docs` });
 });
 
 let stopping = false;

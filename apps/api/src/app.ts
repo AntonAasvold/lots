@@ -1,14 +1,24 @@
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import type { SqlClient } from '@lots/identity';
+import type { SqlClient as IntegrationsSql } from '@lots/integrations';
 import {
   createJwks,
   oidcAuthMiddleware,
   type OidcConfig,
 } from './auth/oidc.ts';
+import { apiKeyAuthMiddleware } from './auth/api-key.ts';
+import {
+  commonYaml,
+  contractYamlWithBundledCommon,
+  loadContractJson,
+  type ContractSurface,
+} from './contracts.ts';
 import type { Ping } from './db.ts';
+import { docsPage } from './docs.ts';
 import { log } from './log.ts';
 import { agentRoutes } from './routes/agent.ts';
+import { integrationRoutes } from './routes/integration.ts';
 import type { ListenClient } from './routes/stream.ts';
 
 export type AppDeps = {
@@ -20,7 +30,25 @@ export type AppDeps = {
     verify?: Parameters<typeof oidcAuthMiddleware>[0]['verify'];
     createListenClient?: () => Promise<ListenClient>;
   };
+  integrations?: {
+    db: IntegrationsSql;
+  };
+  /** Prefill API key on /docs (local seed key). */
+  docsDefaultApiKey?: string;
 };
+
+function mountOpenApi(surface: ContractSurface): Hono {
+  const app = new Hono();
+  app.get('/openapi.json', (c) =>
+    c.body(loadContractJson(surface), 200, { 'content-type': 'application/json; charset=utf-8' }),
+  );
+  app.get('/openapi.yaml', (c) =>
+    c.body(contractYamlWithBundledCommon(surface), 200, {
+      'content-type': 'application/yaml; charset=utf-8',
+    }),
+  );
+  return app;
+}
 
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
@@ -54,8 +82,32 @@ export function createApp(deps: AppDeps): Hono {
     }
   });
 
+  // Shared $ref target for Scalar (relative ./common.yaml from surface specs).
+  app.get('/contracts/common.yaml', (c) =>
+    c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
+  );
+  // Also expose common next to each surface so ./common.yaml resolves from openapi.yaml URLs.
+  app.get('/agent/v1/common.yaml', (c) =>
+    c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
+  );
+  app.get('/api/v1/common.yaml', (c) =>
+    c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
+  );
+
+  app.get('/docs', (c) => {
+    const html = docsPage({
+      sources: [
+        { url: '/agent/v1/openapi.yaml', title: 'Agent API' },
+        { url: '/api/v1/openapi.yaml', title: 'Integrations API' },
+      ],
+      defaultApiKey: deps.docsDefaultApiKey,
+    });
+    return c.html(html);
+  });
+
+  const agent = new Hono();
+  agent.route('/', mountOpenApi('agent'));
   if (deps.oidc) {
-    const agent = new Hono();
     agent.use(
       '*',
       oidcAuthMiddleware({
@@ -71,8 +123,16 @@ export function createApp(deps: AppDeps): Hono {
         createListenClient: deps.oidc.createListenClient,
       }),
     );
-    app.route('/agent/v1', agent);
   }
+  app.route('/agent/v1', agent);
+
+  const api = new Hono();
+  api.route('/', mountOpenApi('api'));
+  if (deps.integrations) {
+    api.use('*', apiKeyAuthMiddleware({ db: deps.integrations.db }));
+    api.route('/', integrationRoutes());
+  }
+  app.route('/api/v1', api);
 
   return app;
 }

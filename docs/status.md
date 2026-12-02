@@ -2,17 +2,22 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 31)
+## 2026-12-01 (pass 32)
 
 **Gjort**
-- F4-01: OpenAPI-kontrakt `contracts/api.yaml` för integrations-API (`/api/v1`).
+- F4-02: API-nyckelauth (hash, scopes, last_used_at, rate limit 60/min) + `GET /api/v1/whoami`.
+- API-dokumentation à la Petvold: Scalar på `/docs`, OpenAPI på `/agent/v1/openapi.json|yaml` och `/api/v1/openapi.json|yaml`.
+- Användarhandbok `docs/anvandare/handbok.md` nåbar i webben under **Dokumentation** (`/help`).
+
+**Beslut (öppna frågor)**
+- Externa id:n i integrations-API: `tkt_`-id (inte nakna uuid).
+- Inloggning: OIDC (Keycloak/Entra), inte lokal e-post/lösenord i Lots-UI.
 
 **Nästa steg**
 1. Merga öppna PR:er.
-2. F4-02: API-nycklar (format, hash, scopes, rate limit).
+2. F4-03 Idempotens för integrations-API.
+3. F4-04 Endpoints (tickets/messages/…).
 
 **Öppet**
-- Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra (implementerat i F3-01).
-- Specen: externa anrop med uuid vs `tkt_`-id. Förslag: `tkt_`-id eller `number` (kontraktet använder `tkt_`-id).
 - Statusövergångsmatrisen är föreslagen – granska gärna.
 - `minio/minio` pull-begränsning; `cleanstart/minio` lokalt.

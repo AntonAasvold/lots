@@ -80,6 +80,17 @@ export function oidcAuthMiddleware(opts: {
   const { config, jwks, db } = opts;
 
   return async (c: Context<{ Variables: Variables }>, next: Next) => {
+    const path = c.req.path;
+    if (
+      /\/openapi\.(json|yaml)$/.test(path) ||
+      /\/common\.yaml$/.test(path) ||
+      path === '/openapi.json' ||
+      path === '/openapi.yaml'
+    ) {
+      await next();
+      return;
+    }
+
     const header = c.req.header('authorization');
     if (!header?.startsWith('Bearer ')) {
       return problem(c, 401, 'Unauthenticated', 'Missing bearer token');
