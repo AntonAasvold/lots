@@ -21,6 +21,7 @@
     "apps/worker/test/**/*.ts",
     "apps/web/src/index.ts",
     "apps/web/test/**/*.ts",
-    "db/test/**/*.ts"
+    "db/test/**/*.ts",
+    "modules/*/test-db/**/*.ts"
   ]
 }

@@ -12,3 +12,13 @@ export {
   type TicketState,
   type TicketStatus,
 } from './status.ts';
+
+export {
+  insertTicketWithEventAndOutbox,
+  withTransaction,
+  type CreateTicketInput,
+  type CreatedTicket,
+  type SqlClient,
+  type TicketWriteHooks,
+} from './repository.ts';
+

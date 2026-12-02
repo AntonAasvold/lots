@@ -32,7 +32,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
   *Klart när:* test visar att ett internt meddelande aldrig syns i vyn (MSG-02).
 - [x] **F1-05 Domänkod för ärenden.** Ren statusmaskin (TCK-02), kundsvar återöppnar (MSG-06), `first_response_at` (MSG-07), stängt kan ej återöppnas (TCK-09). Inga beroenden på databas.
   *Klart när:* enhetstester täcker alla tillåtna och minst tre otillåtna övergångar.
-- [ ] **F1-06 Repository och transaktion.** Skrivväg som i en transaktion gör ändringen + `ticket_events` + outbox (INT-01, NFR-10).
+- [x] **F1-06 Repository och transaktion.** Skrivväg som i en transaktion gör ändringen + `ticket_events` + outbox (INT-01, NFR-10).
   *Klart när:* test visar att en fel i outbox-skrivningen rullar tillbaka ändringen.
 - [ ] **F1-07 Policyfunktioner.** `canReadTicket`, `canUpdateTicket` m.fl. per aktörstyp (agent, admin, integration, customer) (NFR-01).
   *Klart när:* test: agent utan grupp ser inga ärenden; integrationsklient ser bara egna (INT-05).
