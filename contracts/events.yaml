@@ -1,0 +1,305 @@
+asyncapi: 3.0.0
+info:
+  title: Lots Webhook Events
+  version: 0.1.0
+  summary: CloudEvents som Lots levererar till registrerade webhook-endpoints.
+  description: |
+    Workern läser `tickets.outbox` och skapar `webhook_deliveries` för aktiva
+    endpoints (INT-03, INT-04). Payload är CloudEvents 1.0 i JSON.
+    Signering: `X-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`.
+    Mottagaren avvisar äldre än 5 minuter. Leverans minst en gång; deduplicera på `id`.
+    Omförsök: 1 min, 5 min, 30 min, 2 h, 12 h, därefter misslyckad.
+    `message.created.v1` skickas bara för publika meddelanden om inte klienten
+    har scope `tickets:internal`.
+defaultContentType: application/json
+servers:
+  webhookReceiver:
+    host: '{endpoint}'
+    protocol: http
+    description: |
+      Mottagarens URL registreras per API-klient (`integrations.webhook_endpoints`).
+      Adressen är dynamisk; Lots POSTar CloudEvents dit.
+    variables:
+      endpoint:
+        description: Absolute HTTPS URL for the subscriber.
+channels:
+  webhookDeliveries:
+    address: null
+    title: Outbound webhook deliveries
+    description: HTTP POST from Lots worker to the registered endpoint URL.
+    messages:
+      ticketCreated:
+        $ref: '#/components/messages/TicketCreated'
+      ticketUpdated:
+        $ref: '#/components/messages/TicketUpdated'
+      ticketStatusChanged:
+        $ref: '#/components/messages/TicketStatusChanged'
+      ticketAssigned:
+        $ref: '#/components/messages/TicketAssigned'
+      messageCreated:
+        $ref: '#/components/messages/MessageCreated'
+      ticketClosed:
+        $ref: '#/components/messages/TicketClosed'
+    bindings:
+      http:
+        type: request
+        method: POST
+        bindingVersion: '0.3.0'
+operations:
+  sendWebhook:
+    action: send
+    title: Deliver CloudEvent webhook
+    channel:
+      $ref: '#/channels/webhookDeliveries'
+    messages:
+      - $ref: '#/channels/webhookDeliveries/messages/ticketCreated'
+      - $ref: '#/channels/webhookDeliveries/messages/ticketUpdated'
+      - $ref: '#/channels/webhookDeliveries/messages/ticketStatusChanged'
+      - $ref: '#/channels/webhookDeliveries/messages/ticketAssigned'
+      - $ref: '#/channels/webhookDeliveries/messages/messageCreated'
+      - $ref: '#/channels/webhookDeliveries/messages/ticketClosed'
+    bindings:
+      http:
+        bindingVersion: '0.3.0'
+
+components:
+  messages:
+    TicketCreated:
+      name: ticket.created.v1
+      title: Ticket created
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/TicketCreatedEvent'
+    TicketUpdated:
+      name: ticket.updated.v1
+      title: Ticket updated
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/TicketUpdatedEvent'
+    TicketStatusChanged:
+      name: ticket.status_changed.v1
+      title: Ticket status changed
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/TicketStatusChangedEvent'
+    TicketAssigned:
+      name: ticket.assigned.v1
+      title: Ticket assigned
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/TicketAssignedEvent'
+    MessageCreated:
+      name: message.created.v1
+      title: Message created
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/MessageCreatedEvent'
+    TicketClosed:
+      name: ticket.closed.v1
+      title: Ticket closed
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/WebhookHeaders'
+      payload:
+        $ref: '#/components/schemas/TicketClosedEvent'
+
+  schemas:
+    WebhookHeaders:
+      type: object
+      required: [Content-Type, X-Signature]
+      additionalProperties: true
+      properties:
+        Content-Type:
+          type: string
+          const: application/json
+        X-Signature:
+          type: string
+          description: |
+            `t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>` (NFR-04).
+          examples:
+            - t=1733088000,v1=abcdef0123456789
+
+    CloudEventEnvelope:
+      type: object
+      required: [specversion, id, type, source, subject, time, data]
+      additionalProperties: false
+      properties:
+        specversion:
+          type: string
+          const: '1.0'
+        id:
+          type: string
+          description: Unique CloudEvents id (dedupe key); matches outbox/event id (`evt_…`).
+        type:
+          type: string
+          description: Versioned event type, e.g. `ticket.created.v1`.
+        source:
+          type: string
+          format: uri-reference
+          description: Producer identifier, e.g. `/lots`.
+        subject:
+          type: string
+          description: Ticket id (`tkt_…`).
+        time:
+          type: string
+          format: date-time
+        data:
+          type: object
+
+    WebhookTicket:
+      type: object
+      required:
+        - id
+        - number
+        - subject
+        - status
+        - priority
+        - external_ref
+        - customer_external_ref
+        - updated_at
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        number: { type: integer, format: int64 }
+        subject: { type: string }
+        status:
+          type: string
+          enum: [new, open, pending_customer, pending_internal, resolved, closed]
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+        external_ref: { type: ['string', 'null'] }
+        customer_external_ref: { type: string }
+        updated_at: { type: string, format: date-time }
+
+    WebhookMessage:
+      type: object
+      required: [id, ticket_id, body, author_type, internal, created_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        ticket_id: { type: string }
+        body: { type: string }
+        author_type:
+          type: string
+          enum: [agent, customer, system, integration]
+        author_display_name: { type: ['string', 'null'] }
+        internal: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    TicketCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: ticket.created.v1 }
+            data:
+              type: object
+              required: [ticket]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
+
+    TicketUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: ticket.updated.v1 }
+            data:
+              type: object
+              required: [ticket, changes]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
+                changes:
+                  type: object
+                  additionalProperties: true
+                  description: Changed fields (before/after or new values).
+
+    TicketStatusChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: ticket.status_changed.v1 }
+            data:
+              type: object
+              required: [ticket, changes]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
+                changes:
+                  type: object
+                  required: [status]
+                  additionalProperties: false
+                  properties:
+                    status:
+                      type: object
+                      required: [from, to]
+                      additionalProperties: false
+                      properties:
+                        from: { type: string }
+                        to: { type: string }
+
+    TicketAssignedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: ticket.assigned.v1 }
+            data:
+              type: object
+              required: [ticket, changes]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
+                changes:
+                  type: object
+                  required: [assignee_id]
+                  additionalProperties: false
+                  properties:
+                    assignee_id:
+                      type: object
+                      required: [from, to]
+                      additionalProperties: false
+                      properties:
+                        from: { type: ['string', 'null'] }
+                        to: { type: ['string', 'null'] }
+
+    MessageCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: message.created.v1 }
+            data:
+              type: object
+              required: [ticket, message]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
+                message: { $ref: '#/components/schemas/WebhookMessage' }
+
+    TicketClosedEvent:
+      allOf:
+        - $ref: '#/components/schemas/CloudEventEnvelope'
+        - type: object
+          properties:
+            type: { const: ticket.closed.v1 }
+            data:
+              type: object
+              required: [ticket]
+              additionalProperties: false
+              properties:
+                ticket: { $ref: '#/components/schemas/WebhookTicket' }
