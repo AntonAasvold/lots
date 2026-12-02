@@ -1,0 +1,94 @@
+name: Azure deploy
+
+# After images land on GHCR (main), start migrate job then roll api/worker/web (F7-03).
+# Requires an Entra app with federated credential for this repo + Contributor on the RG.
+on:
+  workflow_run:
+    workflows: [Images]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag (git sha or main)
+        required: false
+        default: main
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    env:
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      NAME_PREFIX: ${{ vars.AZURE_NAME_PREFIX || 'lots' }}
+      IMAGE_REPO: ${{ vars.IMAGE_REPOSITORY || format('ghcr.io/{0}', github.repository_owner) }}
+      IMAGE_TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha || 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Lowercase image repository
+        run: |
+          echo "IMAGE_REPO_LC=${IMAGE_REPO,,}" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+
+      - name: Start migrate job
+        run: |
+          set -euo pipefail
+          job="${NAME_PREFIX}-migrate"
+          az containerapp job update \
+            --name "$job" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${IMAGE_REPO_LC}/lots-migrate:${IMAGE_TAG}"
+          execution=$(az containerapp job start \
+            --name "$job" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query name -o tsv)
+          echo "Waiting for migrate execution: $execution"
+          for i in $(seq 1 60); do
+            status=$(az containerapp job execution show \
+              --name "$job" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --job-execution-name "$execution" \
+              --query properties.status -o tsv)
+            echo "status=$status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Degraded) exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Timed out waiting for migrate" >&2
+          exit 1
+
+      - name: Update api / worker / web
+        run: |
+          set -euo pipefail
+          az containerapp update \
+            --name "${NAME_PREFIX}-api" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${IMAGE_REPO_LC}/lots-api:${IMAGE_TAG}"
+          az containerapp update \
+            --name "${NAME_PREFIX}-worker" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${IMAGE_REPO_LC}/lots-worker:${IMAGE_TAG}"
+          az containerapp update \
+            --name "${NAME_PREFIX}-web" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${IMAGE_REPO_LC}/lots-web:${IMAGE_TAG}"
