@@ -1,0 +1,227 @@
+# Lots on one Proxmox host (F7-01): Caddy HTTPS, Keycloak, MinIO, api/worker/web.
+# Setup: ./setup.sh <domain> '<password>' && ./reset.sh [--build]
+# Optional Cloudflare Tunnel: docker compose --profile tunnel up -d
+# Nightly dump: ./backup.sh (mount TrueNAS at BACKUP_DIR).
+
+name: lots-demo
+
+x-lots-api: &lots-api
+  image: ghcr.io/antonaasvold/lots-api:${LOTS_TAG:-main}
+  build: { context: ../.., target: api }
+  restart: unless-stopped
+  environment: &lots-env
+    DATABASE_URL: postgres://lots:${POSTGRES_PASSWORD}@postgres:5432/lots?sslmode=disable
+    OIDC_ISSUER: ${DEMO_PUBLIC_URL}/auth/realms/lots
+    OIDC_AUDIENCE: lots-api
+    API_HOST: 0.0.0.0
+    API_PORT: "8080"
+    STORAGE_DRIVER: s3
+    S3_ENDPOINT: http://minio:9000
+    S3_REGION: us-east-1
+    S3_BUCKET: lots
+    S3_ACCESS_KEY: lots
+    S3_SECRET_KEY: ${S3_SECRET_KEY}
+    ATTACHMENT_MAX_BYTES: "26214400"
+    ATTACHMENT_URL_TTL_SEC: "600"
+
+services:
+  caddy:
+    image: lots-demo-caddy:2.11.7
+    build: ./caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN}
+      DEMO_TLS: ${DEMO_TLS:-http}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+      DEMO_USER: ${DEMO_USER:-demo}
+      DEMO_PASSWORD_HASH: ${DEMO_PASSWORD_HASH}
+      DEMO_GATE: ${DEMO_GATE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [api, web, keycloak]
+
+  api:
+    <<: *lots-api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  worker:
+    image: ghcr.io/antonaasvold/lots-worker:${LOTS_TAG:-main}
+    build: { context: ../.., target: worker }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://lots:${POSTGRES_PASSWORD}@postgres:5432/lots?sslmode=disable
+      OUTBOX_POLL_MS: "2000"
+      OUTBOX_BATCH_SIZE: "50"
+      JOBS_POLL_MS: "60000"
+      RESOLVED_AUTO_CLOSE_DAYS: "7"
+      IDEMPOTENCY_MAX_AGE_HOURS: "24"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  migrate:
+    image: ghcr.io/antonaasvold/lots-migrate:${LOTS_TAG:-main}
+    build: { context: ../.., target: migrate }
+    restart: "no"
+    command: ["node_modules/.bin/dbmate", "--wait", "--no-dump-schema", "up"]
+    environment:
+      DATABASE_URL: postgres://lots:${POSTGRES_PASSWORD}@postgres:5432/lots?sslmode=disable
+    depends_on:
+      roles: { condition: service_completed_successfully }
+
+  roles:
+    image: postgres:18.7-trixie
+    restart: "no"
+    command: ["sh", "/initdb/02-roles.sh"]
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: lots
+      POSTGRES_DB: lots
+    volumes:
+      - ./initdb:/initdb:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  seed:
+    <<: *lots-api
+    restart: "no"
+    profiles: [seed]
+    command: ["node", "--import", "tsx", "scripts/seed.ts"]
+    environment:
+      <<: *lots-env
+      OIDC_ISSUER: http://keycloak:8080/auth/realms/lots
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      keycloak: { condition: service_healthy }
+
+  web:
+    image: ghcr.io/antonaasvold/lots-web:${LOTS_TAG:-main}
+    build:
+      context: ../..
+      target: web
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_OIDC_ISSUER: ${DEMO_PUBLIC_URL}/auth/realms/lots
+        VITE_OIDC_CLIENT_ID: lots-web
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lots
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: lots
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lots -d lots"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: lots
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: ${DEMO_DOMAIN}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    volumes:
+      - ./keycloak/lots-realm.json:/opt/keycloak/data/import/lots-realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 60s
+
+  minio:
+    image: cleanstart/minio:latest
+    user: "0:0"
+    restart: unless-stopped
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: lots
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  minio-init:
+    image: amazon/aws-cli:2.27.50
+    restart: unless-stopped
+    depends_on:
+      minio: { condition: service_healthy }
+    environment:
+      AWS_ACCESS_KEY_ID: lots
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        aws --endpoint-url http://minio:9000 s3 mb s3://lots || true
+        aws --endpoint-url http://minio:9000 s3api head-bucket --bucket lots
+        exec tail -f /dev/null
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "aws",
+          "--endpoint-url",
+          "http://minio:9000",
+          "s3api",
+          "head-bucket",
+          "--bucket",
+          "lots",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  # Optional: expose the stack via Cloudflare Tunnel instead of opening 80/443.
+  cloudflared:
+    image: cloudflare/cloudflared:2025.8.1
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [caddy]
+
+volumes:
+  pgdata:
+  miniodata:
+  caddy-data:
+  keycloak-data:

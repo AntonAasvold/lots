@@ -1,0 +1,59 @@
+# Lots demo front: HTTPS, shared gate password, API + Keycloak + SPA.
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+(tls-http) {
+}
+
+(tls-duckdns) {
+	tls {
+		dns duckdns {$DUCKDNS_TOKEN}
+	}
+}
+
+{$DEMO_DOMAIN} {
+	import tls-{$DEMO_TLS:http}
+	encode zstd gzip
+	header -Server
+
+	# Keycloak (relative path /auth) and health probes stay reachable without the gate.
+	@open path /healthz /readyz /auth /auth/*
+	handle @open {
+		@kc path /auth /auth/*
+		handle @kc {
+			reverse_proxy keycloak:8080
+		}
+		handle {
+			reverse_proxy api:8080
+		}
+	}
+
+	handle /login {
+		route {
+			basic_auth {
+				{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+			}
+			header Set-Cookie "lots_demo={$DEMO_GATE}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"
+			redir * / 302
+		}
+	}
+
+	@signedIn header Cookie *lots_demo={$DEMO_GATE}*
+	handle @signedIn {
+		@api path /agent/* /api/* /customer/* /docs /openapi.yaml /healthz /readyz
+		handle @api {
+			reverse_proxy api:8080
+		}
+		handle {
+			reverse_proxy web:8080
+		}
+	}
+
+	handle {
+		redir * /login 302
+	}
+}

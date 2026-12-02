@@ -86,7 +86,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 ## Fas 7 – Drift: Proxmox och Azure
 
-- [ ] **F7-01 `deploy/demo/`** som i Petvold: compose med Caddy, Cloudflare Tunnel, `setup.sh`, `reset.sh`, nattlig `pg_dump` till TrueNAS.
+- [x] **F7-01 `deploy/demo/`** som i Petvold: compose med Caddy, Cloudflare Tunnel, `setup.sh`, `reset.sh`, nattlig `pg_dump` till TrueNAS.
 - [ ] **F7-02 `deploy/azure/`** Bicep: Container Apps, migreringsjobb, Postgres Flexible Server, Blob, Key Vault, managed identity.
 - [ ] **F7-03 Pipeline** med OIDC-federation mot Azure: migreringsjobb, sedan ny revision.
 - [ ] **F7-04 Prestanda och tillgänglighet.** 100 000 ärenden under 300 ms (NFR-07), WCAG-genomgång (NFR-08).
