@@ -20,7 +20,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
   *Klart när:* `curl localhost:<port>/readyz` svarar 200 när databasen nås och 503 när den inte gör det (test).
 - [x] **F0-05 Containrar och CI.** Dockerfiles för `api`, `worker`, `web` (Caddy) och migreringsjobbet. GitHub Actions: typecheck, lint, test, test:db mot Postgres-tjänst, contracts:lint (tom stub ok). Images till GHCR vid merge till `main`.
   *Klart när:* CI är grön på en PR och images byggs lokalt med `docker build`.
-- [ ] **F0-06 ADR:er.** 0001 modulgränser, 0002 kontrakt först, 0003 autentisering (OIDC för agenter, API-nycklar för externa), 0004 händelser (outbox + CloudEvents). Kortfattat, med hänvisning till Petvolds motsvarigheter.
+- [x] **F0-06 ADR:er.** 0001 modulgränser, 0002 kontrakt först, 0003 autentisering (OIDC för agenter, API-nycklar för externa), 0004 händelser (outbox + CloudEvents). Kortfattat, med hänvisning till Petvolds motsvarigheter.
   *Klart när:* fyra ADR:er med status Beslutad efter Antons granskning.
 
 ## Fas 1 – Datamodell och domän
