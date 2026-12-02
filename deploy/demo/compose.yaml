@@ -150,9 +150,10 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
+      # Named volume first; bind-mount the realm file on top so import is not masked.
+      - keycloak-data:/opt/keycloak/data
       - ./keycloak/lots-realm.json:/opt/keycloak/data/import/lots-realm.json:ro
       - ../../dev/keycloak/themes:/opt/keycloak/themes:ro
-      - keycloak-data:/opt/keycloak/data
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
