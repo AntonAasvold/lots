@@ -79,6 +79,7 @@ test('TCK-04/TCK-05/TCK-06/MSG-07: create, patch, message and idempotency', {
       id: string;
       number: number;
       customer_id: string;
+      group_id: string | null;
       tags: string[];
       status: string;
       priority: string;
@@ -190,6 +191,25 @@ test('TCK-04/TCK-05/TCK-06/MSG-07: create, patch, message and idempotency', {
     assert.equal(internalRes.status, 201);
     const internalMsg = (await internalRes.json()) as { internal: boolean };
     assert.equal(internalMsg.internal, true);
+
+    const groups = await pool.query<{ id: string }>(
+      `select id from identity.groups where active = true order by id`,
+    );
+    assert.ok(groups.rows.length >= 1, 'seed groups required for TCK-05 group change');
+    const otherGroup =
+      groups.rows.find((g) => g.id !== created.group_id)?.id ?? groups.rows[0]!.id;
+    const groupPatch = await app.request(`http://localhost/agent/v1/tickets/${created.number}`, {
+      method: 'PATCH',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group_id: otherGroup, assignee_id: null }),
+    });
+    assert.equal(groupPatch.status, 200);
+    const moved = (await groupPatch.json()) as {
+      group_id: string | null;
+      assignee_id: string | null;
+    };
+    assert.equal(moved.group_id, otherGroup);
+    assert.equal(moved.assignee_id, null);
   } finally {
     if (ticketId) {
       await pool.query(`delete from tickets.idempotency_keys where response::text like $1`, [
