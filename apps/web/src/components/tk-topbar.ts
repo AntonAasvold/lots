@@ -1,11 +1,14 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { sv } from '../i18n/sv.ts';
+import './tk-search.ts';
+import type { TkSearch } from './tk-search.ts';
 
 @customElement('tk-topbar')
 export class TkTopbar extends LitElement {
   @property({ type: String }) displayName = '';
   @property({ type: Number }) unreadCount = 0;
+  @property({ type: String }) query = '';
 
   static styles = css`
     :host {
@@ -24,19 +27,6 @@ export class TkTopbar extends LitElement {
     .search {
       flex: 1;
       min-width: 0;
-    }
-    input {
-      width: 100%;
-      max-width: 28rem;
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.45rem 0.7rem;
-      background: var(--tk-paper);
-      color: var(--tk-ink);
-    }
-    input:focus {
-      outline: 2px solid var(--tk-focus);
-      outline-offset: 1px;
     }
     .actions {
       display: flex;
@@ -59,33 +49,22 @@ export class TkTopbar extends LitElement {
     button:hover {
       background: var(--tk-accent-soft);
     }
-    .badge {
-      display: inline-block;
-      min-width: 1.25rem;
-      margin-left: 0.25rem;
-      padding: 0 0.3rem;
-      border-radius: 999px;
-      background: var(--tk-accent);
-      color: white;
-      font-size: 0.75rem;
-      text-align: center;
-    }
   `;
 
   private onSignOut(): void {
     this.dispatchEvent(new CustomEvent('tk-sign-out', { bubbles: true, composed: true }));
   }
 
+  focusSearch(): void {
+    const search = this.renderRoot.querySelector('tk-search') as TkSearch | null;
+    search?.focusInput();
+  }
+
   override render() {
     return html`
       <div class="bar">
         <div class="search">
-          <input
-            type="search"
-            placeholder=${sv.topbar.searchPlaceholder}
-            aria-label=${sv.topbar.searchPlaceholder}
-            disabled
-          />
+          <tk-search .value=${this.query}></tk-search>
         </div>
         <div class="actions">
           <tk-notifications .count=${this.unreadCount}></tk-notifications>

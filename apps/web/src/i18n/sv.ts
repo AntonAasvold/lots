@@ -1,4 +1,4 @@
-/** Swedish UI copy for the agent app (F3-01). */
+/** Swedish UI copy for the agent app (F3-01+). */
 export const sv = {
   appName: 'Lots',
   tagline: 'Ärendehantering',
@@ -37,6 +37,32 @@ export const sv = {
     placeholderCustomer: 'Kundvyn kommer i nästa steg.',
     placeholderAdmin: 'Admin kommer i en senare fas.',
     placeholderNew: 'Formulär för nytt ärende kommer snart.',
+  },
+
+  list: {
+    loading: 'Hämtar ärenden…',
+    empty: 'Inga ärenden i den här kön.',
+    status: 'Status',
+    priority: 'Prioritet',
+    any: 'Alla',
+    clearFilters: 'Rensa filter',
+    keyboardHint: 'j/k flytta · Enter öppna · / sök',
+  },
+
+  status: {
+    new: 'Ny',
+    open: 'Öppen',
+    pending_customer: 'Väntar kund',
+    pending_internal: 'Väntar internt',
+    resolved: 'Löst',
+    closed: 'Stängd',
+  },
+
+  priority: {
+    low: 'Låg',
+    normal: 'Normal',
+    high: 'Hög',
+    urgent: 'Brådskande',
   },
 } as const;
 

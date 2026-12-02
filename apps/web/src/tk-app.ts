@@ -2,12 +2,15 @@ import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Session } from './auth.ts';
 import { apiClient, subscribeAgentStream, TicketStore, unwrap, type Api, type SseHandle } from './data/index.ts';
+import { isTypingTarget } from './keyboard.ts';
 import { defaultQueuePath, matchRoute, navigate, ROUTES } from './router.ts';
 import { sv } from './i18n/sv.ts';
 import './components/tk-sidebar.ts';
 import './components/tk-topbar.ts';
 import './components/tk-notifications.ts';
 import './views/login-view.ts';
+import './views/queue-view.ts';
+import type { TkTopbar } from './components/tk-topbar.ts';
 
 type Me = {
   id: string;
@@ -27,11 +30,13 @@ export class TkApp extends LitElement {
   @state() private signingIn = false;
   @state() private error = '';
   @state() private unreadCount = 0;
+  @state() private searchQuery = '';
 
   private api: Api | null = null;
   private store = new TicketStore();
   private sse: SseHandle | null = null;
   private unsubscribeStore: (() => void) | null = null;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   static styles = css`
     :host {
@@ -88,6 +93,7 @@ export class TkApp extends LitElement {
     super.connectedCallback();
     window.addEventListener('tk-navigate', this.onNavigate);
     window.addEventListener('popstate', this.onNavigate);
+    window.addEventListener('keydown', this.onGlobalKeyDown);
     this.unsubscribeStore = this.store.subscribe((event) => {
       if (event.type === 'notification.created') {
         this.unreadCount += 1;
@@ -99,14 +105,32 @@ export class TkApp extends LitElement {
   override disconnectedCallback(): void {
     window.removeEventListener('tk-navigate', this.onNavigate);
     window.removeEventListener('popstate', this.onNavigate);
+    window.removeEventListener('keydown', this.onGlobalKeyDown);
     this.sse?.close();
     this.unsubscribeStore?.();
+    if (this.searchTimer) clearTimeout(this.searchTimer);
     super.disconnectedCallback();
   }
 
   private onNavigate = (): void => {
     this.path = location.pathname;
     this.requestUpdate();
+  };
+
+  private onGlobalKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (isTypingTarget(event.target)) return;
+    event.preventDefault();
+    const topbar = this.renderRoot.querySelector('tk-topbar') as TkTopbar | null;
+    topbar?.focusSearch();
+  };
+
+  private onSearch = (event: Event): void => {
+    const q = (event as CustomEvent<{ q: string }>).detail.q;
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.searchQuery = q;
+    }, 200);
   };
 
   private async bootstrap(): Promise<void> {
@@ -157,7 +181,6 @@ export class TkApp extends LitElement {
     });
   }
 
-  /** Exposed for later views (F3-03+). */
   get dataLayer(): { api: Api | null; store: TicketStore } {
     return { api: this.api, store: this.store };
   }
@@ -185,9 +208,15 @@ export class TkApp extends LitElement {
     const name = matched?.route.name ?? 'home';
     switch (name) {
       case 'queue':
-        return this.renderPlaceholder(
-          `${sv.shell.placeholderQueue} (${matched?.params.queue ?? ''})`,
-        );
+      case 'home':
+        return html`
+          <tk-queue-view
+            .api=${this.api}
+            .store=${this.store}
+            .queue=${matched?.params.queue ?? 'mine_open'}
+            .q=${this.searchQuery}
+          ></tk-queue-view>
+        `;
       case 'ticket':
         return this.renderPlaceholder(
           `${sv.shell.placeholderTicket} #${matched?.params.number ?? ''}`,
@@ -201,7 +230,14 @@ export class TkApp extends LitElement {
       case 'admin':
         return this.renderPlaceholder(sv.shell.placeholderAdmin);
       default:
-        return this.renderPlaceholder(sv.shell.placeholderQueue);
+        return html`
+          <tk-queue-view
+            .api=${this.api}
+            .store=${this.store}
+            queue="mine_open"
+            .q=${this.searchQuery}
+          ></tk-queue-view>
+        `;
     }
   }
 
@@ -221,11 +257,12 @@ export class TkApp extends LitElement {
     }
 
     return html`
-      <div class="shell">
+      <div class="shell" @tk-search=${this.onSearch}>
         <tk-sidebar .path=${this.path}></tk-sidebar>
         <tk-topbar
           .displayName=${this.me.display_name}
           .unreadCount=${this.unreadCount}
+          .query=${this.searchQuery}
           @tk-sign-out=${() => void this.onSignOut()}
         ></tk-topbar>
         <main>${this.renderMain()}</main>
