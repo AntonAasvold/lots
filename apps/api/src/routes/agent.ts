@@ -1,16 +1,20 @@
 import { Hono } from 'hono';
-import { resolveCustomer } from '@lots/customers';
+import { getCustomerById, listCustomers, resolveCustomer } from '@lots/customers';
 import {
   InvalidStatusTransitionError,
   applyPublicAgentReply,
   canUpdateTicket,
   getTicketByNumber,
   insertMessageWithEventAndOutbox,
+  insertNotification,
   insertTicketWithEventAndOutbox,
   listAttachmentsForTicket,
   listEventsForTicket,
   listMessagesForTicket,
+  listNotificationsForAgent,
   listTicketsForAgent,
+  listTicketsForCustomer,
+  markNotificationsRead,
   transitionTicket,
   updateTicketWithEventAndOutbox,
   withTransaction,
@@ -351,6 +355,19 @@ export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
         event_type: eventType,
         event_data: eventData,
       } satisfies UpdateTicketInput);
+
+      // WRK-06: notify newly assigned agent (not self).
+      if (
+        nextAssignee &&
+        nextAssignee !== ticket.assignee_id &&
+        nextAssignee !== agent.id
+      ) {
+        await insertNotification(tx, {
+          agent_id: nextAssignee,
+          ticket_id: ticket.id,
+          type: 'ticket.assigned',
+        });
+      }
     });
 
     const updated = await getTicketByNumber(db, actor, number);
@@ -461,6 +478,78 @@ export function agentRoutes(db: Db): Hono<{ Variables: Variables }> {
       cursor: c.req.query('cursor'),
     });
     return c.json(page);
+  });
+
+  app.get('/customers', async (c) => {
+    const page = await listCustomers(db, {
+      q: c.req.query('q'),
+      limit: c.req.query('limit') ? Number(c.req.query('limit')) : 50,
+      cursor: c.req.query('cursor'),
+    });
+    return c.json(page);
+  });
+
+  app.get('/customers/:id', async (c) => {
+    const agent = c.get('agent');
+    const id = c.req.param('id');
+    const customer = await getCustomerById(db, id);
+    if (!customer) return problem(c, 404, 'Not found');
+
+    const tickets = await listTicketsForCustomer(db, asAgentActor(agent), id);
+    const names = await customerNames(
+      db,
+      tickets.map((t) => t.customer_id),
+    );
+    return c.json({
+      id: customer.id,
+      name: customer.name,
+      email: customer.email,
+      phone: customer.phone,
+      external_ref: customer.external_ref,
+      metadata: customer.metadata,
+      tickets: tickets.map((t) => ({
+        id: t.id,
+        number: t.number,
+        subject: t.subject,
+        status: t.status,
+        priority: t.priority,
+        group_id: t.group_id,
+        assignee_id: t.assignee_id,
+        customer_id: t.customer_id,
+        customer_name: names.get(t.customer_id) ?? customer.name,
+        source: t.source,
+        tags: t.tags,
+        updated_at: t.updated_at,
+        created_at: t.created_at,
+      })),
+    });
+  });
+
+  app.get('/notifications', async (c) => {
+    const agent = c.get('agent');
+    const unreadOnly = c.req.query('unread_only');
+    const page = await listNotificationsForAgent(db, agent.id, {
+      unread_only: unreadOnly === 'true' || unreadOnly === '1',
+      limit: c.req.query('limit') ? Number(c.req.query('limit')) : 50,
+      cursor: c.req.query('cursor'),
+    });
+    return c.json(page);
+  });
+
+  app.patch('/notifications', async (c) => {
+    const agent = c.get('agent');
+    const body = (await c.req.json().catch(() => null)) as {
+      ids?: string[];
+      mark_all_read?: boolean;
+    } | null;
+    if (!body || (!body.mark_all_read && (!body.ids || body.ids.length === 0))) {
+      return problem(c, 400, 'Bad Request', 'ids or mark_all_read is required');
+    }
+    const updated = await markNotificationsRead(db, agent.id, {
+      ids: body.ids,
+      mark_all_read: Boolean(body.mark_all_read),
+    });
+    return c.json({ updated });
   });
 
   return app;
