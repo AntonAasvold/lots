@@ -255,6 +255,34 @@ paths:
             application/problem+json:
               schema: { $ref: './common.yaml#/components/schemas/Problem' }
 
+  /tickets/{number}/attachments/{id}/complete:
+    post:
+      tags: [tickets]
+      operationId: completeAttachmentUpload
+      summary: Markera bilaga som ready efter uppladdning (MSG-05)
+      parameters:
+        - name: number
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 10001 }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Attachment is ready
+          headers:
+            X-Request-Id: { $ref: './common.yaml#/components/headers/RequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '400': { $ref: './common.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
+        '404': { $ref: './common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './common.yaml#/components/responses/Conflict' }
+
   /tickets/{number}/events:
     get:
       tags: [tickets]

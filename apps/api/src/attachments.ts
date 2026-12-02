@@ -8,7 +8,9 @@ import {
   type ObjectStore,
 } from '@lots/storage';
 import {
+  getAttachmentForTicket,
   insertAttachmentWithEventAndOutbox,
+  markAttachmentReadyWithEventAndOutbox,
   withTransaction,
   type AttachmentRow,
   type SqlClient,
@@ -91,6 +93,54 @@ export async function createAttachmentUpload(opts: {
     upload_url: signed.url,
     expires_at: signed.expires_at,
   };
+}
+
+/** After the client uploaded to the signed URL, flip pending → ready (MSG-05). */
+export async function completeAttachmentUpload(opts: {
+  db: SqlClient;
+  ticketId: string;
+  attachmentId: string;
+  actorType: 'agent' | 'integration' | 'customer';
+  actorId: string;
+  store?: ObjectStore;
+}): Promise<AttachmentRow | null> {
+  const existing = await getAttachmentForTicket(opts.db, opts.ticketId, opts.attachmentId);
+  if (!existing) return null;
+  if (existing.status === 'ready') {
+    const [withUrl] = await withSignedDownloadUrls(opts.store, [existing]);
+    return withUrl ?? existing;
+  }
+
+  const updated = await withTransaction(opts.db, async (tx) =>
+    markAttachmentReadyWithEventAndOutbox(tx, {
+      ticket_id: opts.ticketId,
+      attachment_id: opts.attachmentId,
+      actor_type: opts.actorType,
+      actor_id: opts.actorId,
+    }),
+  );
+  if (!updated) {
+    // Race: another request completed it; re-read.
+    const again = await getAttachmentForTicket(opts.db, opts.ticketId, opts.attachmentId);
+    if (!again) return null;
+    const [withUrl] = await withSignedDownloadUrls(opts.store, [again]);
+    return withUrl ?? again;
+  }
+
+  const row: AttachmentRow = {
+    id: updated.id,
+    ticket_id: updated.ticket_id,
+    message_id: updated.message_id,
+    storage_key: updated.storage_key,
+    filename: updated.filename,
+    mime_type: updated.mime_type,
+    size_bytes: updated.size_bytes,
+    status: updated.status,
+    download_url: null,
+    created_at: updated.created_at,
+  };
+  const [withUrl] = await withSignedDownloadUrls(opts.store, [row]);
+  return withUrl ?? row;
 }
 
 export { AttachmentValidationError };

@@ -275,6 +275,21 @@ export type AttachmentRow = {
   created_at: string;
 };
 
+function mapAttachment(row: Record<string, unknown>): AttachmentRow {
+  return {
+    id: String(row.id),
+    ticket_id: String(row.ticket_id),
+    message_id: row.message_id == null ? null : String(row.message_id),
+    storage_key: String(row.storage_key),
+    filename: String(row.filename),
+    mime_type: String(row.mime_type),
+    size_bytes: Number(row.size_bytes),
+    status: String(row.status),
+    download_url: null,
+    created_at: new Date(String(row.created_at)).toISOString(),
+  };
+}
+
 export async function listAttachmentsForTicket(
   client: SqlClient,
   ticketId: string,
@@ -286,18 +301,22 @@ export async function listAttachmentsForTicket(
       order by created_at asc`,
     [ticketId],
   );
-  return rows.map((row) => ({
-    id: String(row.id),
-    ticket_id: String(row.ticket_id),
-    message_id: row.message_id == null ? null : String(row.message_id),
-    storage_key: String(row.storage_key),
-    filename: String(row.filename),
-    mime_type: String(row.mime_type),
-    size_bytes: Number(row.size_bytes),
-    status: String(row.status),
-    download_url: null,
-    created_at: new Date(String(row.created_at)).toISOString(),
-  }));
+  return rows.map(mapAttachment);
+}
+
+export async function getAttachmentForTicket(
+  client: SqlClient,
+  ticketId: string,
+  attachmentId: string,
+): Promise<AttachmentRow | null> {
+  const { rows } = await client.query(
+    `select id, ticket_id, message_id, storage_key, filename, mime_type, size_bytes, status, created_at
+       from tickets.attachments
+      where ticket_id = $1 and id = $2`,
+    [ticketId, attachmentId],
+  );
+  const row = rows[0];
+  return row ? mapAttachment(row) : null;
 }
 
 export async function listEventsForTicket(

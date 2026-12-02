@@ -29,6 +29,7 @@ import type { ObjectStore } from '@lots/storage';
 import type { AuthenticatedAgent } from '../auth/oidc.ts';
 import {
   AttachmentValidationError,
+  completeAttachmentUpload,
   createAttachmentUpload,
   withSignedDownloadUrls,
 } from '../attachments.ts';
@@ -576,6 +577,54 @@ export function agentRoutes(
       }
       throw err;
     }
+  });
+
+  app.post('/tickets/:number/attachments/:id/complete', async (c) => {
+    const agent = c.get('agent');
+    const actor = asAgentActor(agent);
+    const number = Number(c.req.param('number'));
+    if (!Number.isFinite(number)) return problem(c, 404, 'Not found');
+
+    const idemKey = requireIdempotencyKey(c.req.header('Idempotency-Key'));
+    if (!idemKey) return problem(c, 400, 'Bad Request', 'Idempotency-Key is required');
+
+    const ticket = await getTicketByNumber(db, actor, number);
+    if (!ticket) return problem(c, 404, 'Not found');
+    if (!canUpdateTicket(actor, ticket)) return problem(c, 404, 'Not found');
+
+    const attachmentId = c.req.param('id');
+    const scope = `agent:${agent.id}`;
+    const requestHash = hashRequestBody({ number, attachment_id: attachmentId, complete: true });
+    const existing = await findIdempotency(db, scope, idemKey);
+    if (existing) {
+      if (existing.request_hash !== requestHash) {
+        return problem(c, 409, 'Conflict', 'Idempotency-Key reused with a different body');
+      }
+      return c.json(existing.response, existing.status_code as 200);
+    }
+
+    const completed = await completeAttachmentUpload({
+      db,
+      ticketId: ticket.id,
+      attachmentId,
+      actorType: 'agent',
+      actorId: agent.id,
+      store: storage,
+    });
+    if (!completed) return problem(c, 404, 'Not found');
+    const body = {
+      id: completed.id,
+      ticket_id: completed.ticket_id,
+      message_id: completed.message_id,
+      filename: completed.filename,
+      mime_type: completed.mime_type,
+      size_bytes: completed.size_bytes,
+      status: completed.status,
+      download_url: completed.download_url,
+      created_at: completed.created_at,
+    };
+    await saveIdempotency(db, scope, idemKey, requestHash, 200, body);
+    return c.json(body);
   });
 
   app.get('/tickets/:number/events', async (c) => {
