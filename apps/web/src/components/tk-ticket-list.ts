@@ -1,5 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/callout/callout.js';
+import '@awesome.me/webawesome/dist/components/spinner/spinner.js';
 import type { TicketSummary } from '../data/store.ts';
 import { sv } from '../i18n/sv.ts';
 import './tk-ticket-row.ts';
@@ -18,20 +20,30 @@ export class TkTicketList extends LitElement {
       border-radius: var(--tk-radius);
       overflow: hidden;
     }
-    .empty,
-    .loading {
+    .state {
+      display: flex;
+      align-items: center;
+      gap: var(--tk-space-2);
       padding: var(--tk-space-5);
-      color: var(--tk-ink-muted);
       margin: 0;
+      color: var(--tk-ink-muted);
+    }
+    wa-callout {
+      margin: var(--tk-space-4);
     }
   `;
 
   override render() {
     if (this.loading && this.tickets.length === 0) {
-      return html`<p class="loading">${sv.list.loading}</p>`;
+      return html`
+        <p class="state">
+          <wa-spinner></wa-spinner>
+          ${sv.list.loading}
+        </p>
+      `;
     }
     if (this.tickets.length === 0) {
-      return html`<p class="empty">${sv.list.empty}</p>`;
+      return html`<wa-callout variant="neutral">${sv.list.empty}</wa-callout>`;
     }
     return html`
       ${this.tickets.map(

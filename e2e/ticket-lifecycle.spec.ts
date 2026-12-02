@@ -10,7 +10,7 @@ async function setWaSelectValue(page: Page, selector: string, value: string): Pr
 }
 
 async function createTicket(page: Page, subject: string): Promise<number> {
-  await page.getByRole('link', { name: 'Nytt ärende' }).click();
+  await page.getByRole('button', { name: 'Nytt ärende' }).click();
   await expect(page.getByRole('heading', { name: 'Nytt ärende' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Ny kund' }).click();

@@ -1,5 +1,9 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/callout/callout.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
+import '@awesome.me/webawesome/dist/components/spinner/spinner.js';
 import type { Api } from '../data/client.ts';
 import { unwrap } from '../data/client.ts';
 import type { TicketStore } from '../data/store.ts';
@@ -83,17 +87,14 @@ export class TkTicketView extends LitElement {
       color: var(--tk-ink-muted);
       font-size: 0.85rem;
     }
-    .error {
-      color: var(--tk-danger);
-    }
     .back {
-      border: 0;
-      background: transparent;
-      color: var(--tk-accent);
-      cursor: pointer;
-      font: inherit;
-      padding: 0;
       margin-bottom: var(--tk-space-3);
+    }
+    .state {
+      display: flex;
+      align-items: center;
+      gap: var(--tk-space-2);
+      color: var(--tk-ink-muted);
     }
     @media (max-width: 960px) {
       .layout {
@@ -271,14 +272,22 @@ export class TkTicketView extends LitElement {
 
   override render() {
     if (this.loading && !this.ticket) {
-      return html`<p>${sv.ticket.loading}</p>`;
+      return html`<p class="state"><wa-spinner></wa-spinner>${sv.ticket.loading}</p>`;
     }
     if (!this.ticket) {
-      return html`<p class="error">${this.error || sv.ticket.notFound}</p>`;
+      return html`<wa-callout variant="danger">${this.error || sv.ticket.notFound}</wa-callout>`;
     }
     const t = this.ticket;
     return html`
-      <button class="back" type="button" @click=${() => history.back()}>← ${sv.ticket.back}</button>
+      <wa-button
+        class="back"
+        variant="neutral"
+        appearance="plain"
+        @click=${() => history.back()}
+      >
+        <wa-icon slot="start" name="arrow-left" aria-hidden="true"></wa-icon>
+        ${sv.ticket.back}
+      </wa-button>
       <div class="layout">
         <div class="main">
           <header>
@@ -289,8 +298,10 @@ export class TkTicketView extends LitElement {
               <tk-priority-badge priority=${t.priority}></tk-priority-badge>
             </div>
             <p class="hint">${sv.ticket.keyboardHint}</p>
-            ${t.description ? html`<p class="desc">${t.description}</p>` : null}
-            ${this.error ? html`<p class="error">${this.error}</p>` : null}
+            ${t.description ? html`<p class="desc">${t.description}</p>` : nothing}
+            ${this.error
+              ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
+              : nothing}
           </header>
           <tk-message-thread .messages=${t.messages ?? []}></tk-message-thread>
           <tk-composer

@@ -1,9 +1,11 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
 import { sv } from '../i18n/sv.ts';
 import { navigate } from '../router.ts';
 
-type NavItem = { href: string; label: string };
+type NavItem = { href: string; label: string; icon: string };
 
 @customElement('tk-sidebar')
 export class TkSidebar extends LitElement {
@@ -41,39 +43,21 @@ export class TkSidebar extends LitElement {
       letter-spacing: 0.08em;
       color: var(--tk-ink-muted);
     }
-    a,
-    button.link {
-      display: block;
+    wa-button {
       width: 100%;
-      text-align: left;
-      border: 0;
-      background: transparent;
-      color: var(--tk-ink);
-      padding: 0.55rem 0.7rem;
-      border-radius: var(--tk-radius);
-      cursor: pointer;
-    }
-    a:hover,
-    button.link:hover {
-      background: var(--tk-accent-soft);
-    }
-    a.active,
-    button.link.active {
-      background: var(--tk-accent);
-      color: white;
+      justify-content: flex-start;
     }
   `;
 
   private queues: NavItem[] = [
-    { href: '/queues/mine_open', label: sv.nav.mineOpen },
-    { href: '/queues/unassigned', label: sv.nav.unassigned },
-    { href: '/queues/pending_customer', label: sv.nav.pendingCustomer },
-    { href: '/queues/all_groups', label: sv.nav.allGroups },
-    { href: '/queues/recently_resolved', label: sv.nav.recentlyResolved },
+    { href: '/queues/mine_open', label: sv.nav.mineOpen, icon: 'inbox' },
+    { href: '/queues/unassigned', label: sv.nav.unassigned, icon: 'user' },
+    { href: '/queues/pending_customer', label: sv.nav.pendingCustomer, icon: 'clock' },
+    { href: '/queues/all_groups', label: sv.nav.allGroups, icon: 'users' },
+    { href: '/queues/recently_resolved', label: sv.nav.recentlyResolved, icon: 'circle-check' },
   ];
 
-  private go(event: Event, href: string): void {
-    event.preventDefault();
+  private go(href: string): void {
     navigate(href);
   }
 
@@ -81,28 +65,32 @@ export class TkSidebar extends LitElement {
     return this.path === href || this.path.startsWith(`${href}/`);
   }
 
+  private navButton(item: NavItem) {
+    const active = this.isActive(item.href);
+    return html`
+      <wa-button
+        variant=${active ? 'brand' : 'neutral'}
+        appearance=${active ? 'accent' : 'plain'}
+        @click=${() => this.go(item.href)}
+      >
+        <wa-icon slot="start" name=${item.icon} aria-hidden="true"></wa-icon>
+        ${item.label}
+      </wa-button>
+    `;
+  }
+
   override render() {
     return html`
       <p class="brand">${sv.appName}<span>${sv.tagline}</span></p>
       <nav aria-label=${sv.nav.queues}>
         <div class="section">${sv.nav.queues}</div>
-        ${this.queues.map(
-          (item) => html`
-            <a
-              href=${item.href}
-              class=${this.isActive(item.href) ? 'active' : ''}
-              @click=${(e: Event) => this.go(e, item.href)}
-              >${item.label}</a
-            >
-          `,
-        )}
+        ${this.queues.map((item) => this.navButton(item))}
         <div class="section">${sv.nav.newTicket}</div>
-        <a
-          href="/tickets/new"
-          class=${this.isActive('/tickets/new') ? 'active' : ''}
-          @click=${(e: Event) => this.go(e, '/tickets/new')}
-          >${sv.nav.newTicket}</a
-        >
+        ${this.navButton({
+          href: '/tickets/new',
+          label: sv.nav.newTicket,
+          icon: 'plus',
+        })}
       </nav>
     `;
   }

@@ -1,5 +1,6 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/callout/callout.js';
 import type { Api } from '../data/client.ts';
 import { unwrap } from '../data/client.ts';
 import type { TicketStore, TicketSummary } from '../data/store.ts';
@@ -58,8 +59,7 @@ export class TkQueueView extends LitElement {
     tk-filter-bar {
       margin-bottom: var(--tk-space-4);
     }
-    .error {
-      color: var(--tk-danger);
+    wa-callout {
       margin-bottom: var(--tk-space-3);
     }
   `;
@@ -204,7 +204,7 @@ export class TkQueueView extends LitElement {
         .priority=${this.priority}
         @tk-filter=${this.onFilter}
       ></tk-filter-bar>
-      ${this.error ? html`<p class="error">${this.error}</p>` : null}
+      ${this.error ? html`<wa-callout variant="danger">${this.error}</wa-callout>` : nothing}
       <tk-ticket-list
         .tickets=${this.tickets}
         .selectedIndex=${this.selectedIndex}
