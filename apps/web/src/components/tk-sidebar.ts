@@ -21,17 +21,20 @@ export class TkSidebar extends LitElement {
       padding: var(--tk-space-5) var(--tk-space-4);
     }
     .brand {
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      display: grid;
+      gap: var(--tk-space-2);
       margin: 0 0 var(--tk-space-5);
-      font-size: 1.25rem;
+    }
+    .brand img {
+      display: block;
+      width: min(100%, 11.5rem);
+      height: auto;
     }
     .brand span {
       display: block;
       font-size: 0.75rem;
       font-weight: 500;
       color: var(--tk-ink-muted);
-      margin-top: var(--tk-space-1);
     }
     nav {
       display: grid;
@@ -82,7 +85,10 @@ export class TkSidebar extends LitElement {
 
   override render() {
     return html`
-      <p class="brand">${sv.appName}<span>${sv.tagline}</span></p>
+      <p class="brand">
+        <img src="/lots-logo.svg" alt=${sv.appName} width="291" height="90" />
+        <span>${sv.tagline}</span>
+      </p>
       <nav aria-label=${sv.nav.queues}>
         <div class="section">${sv.nav.queues}</div>
         ${this.queues.map((item) => this.navButton(item))}

@@ -21,8 +21,19 @@ export class TkLoginView extends LitElement {
         radial-gradient(circle at top left, var(--tk-accent-soft), transparent 40%),
         var(--tk-paper);
     }
-    wa-card {
+    .stack {
+      display: grid;
+      gap: var(--tk-space-5);
+      justify-items: center;
       width: min(24rem, 100%);
+    }
+    .logo {
+      display: block;
+      width: min(16rem, 72vw);
+      height: auto;
+    }
+    wa-card {
+      width: 100%;
     }
     .body {
       display: grid;
@@ -44,24 +55,27 @@ export class TkLoginView extends LitElement {
 
   override render() {
     return html`
-      <wa-card>
-        <h1 slot="header">${sv.login.title}</h1>
-        <div class="body">
-          <p>${sv.login.body}</p>
-          ${this.error
-            ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
-            : nothing}
-          <wa-button
-            variant="brand"
-            ?loading=${this.busy}
-            ?disabled=${this.busy}
-            @click=${this.onLogin}
-          >
-            <wa-icon slot="start" name="right-to-bracket" aria-hidden="true"></wa-icon>
-            ${this.busy ? sv.login.loading : sv.login.button}
-          </wa-button>
-        </div>
-      </wa-card>
+      <div class="stack">
+        <img class="logo" src="/lots-logo.svg" alt=${sv.appName} width="291" height="90" />
+        <wa-card>
+          <h1 slot="header">${sv.login.title}</h1>
+          <div class="body">
+            <p>${sv.login.body}</p>
+            ${this.error
+              ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
+              : nothing}
+            <wa-button
+              variant="brand"
+              ?loading=${this.busy}
+              ?disabled=${this.busy}
+              @click=${this.onLogin}
+            >
+              <wa-icon slot="start" name="right-to-bracket" aria-hidden="true"></wa-icon>
+              ${this.busy ? sv.login.loading : sv.login.button}
+            </wa-button>
+          </div>
+        </wa-card>
+      </div>
     `;
   }
 }
