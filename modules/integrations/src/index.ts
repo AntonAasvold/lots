@@ -53,3 +53,15 @@ export {
   type WebhookEndpoint,
   type WebhookTransport,
 } from './webhooks.ts';
+
+export {
+  WEBHOOK_EVENT_TYPES,
+  InvalidWebhookError,
+  createWebhookEndpoint,
+  getWebhookEndpoint,
+  listWebhookDeliveries,
+  listWebhookEndpoints,
+  updateWebhookEndpoint,
+  type AdminWebhookDelivery,
+  type AdminWebhookEndpoint,
+} from './webhook-admin.ts';

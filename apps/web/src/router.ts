@@ -32,7 +32,8 @@ export const ROUTES: Route[] = [
   { pattern: /^\/tickets\/(?<number>\d+)\/?$/, name: 'ticket' },
   { pattern: /^\/customers\/(?<id>[a-z0-9_]+)\/?$/, name: 'customer' },
   { pattern: /^\/help\/?$/, name: 'help' },
-  { pattern: /^\/admin(?:\/.*)?$/, name: 'admin' },
+  { pattern: /^\/admin\/webhooks\/?$/, name: 'admin-webhooks' },
+  { pattern: /^\/admin\/?$/, name: 'admin' },
   { pattern: /^\/?$/, name: 'home' },
 ];
 

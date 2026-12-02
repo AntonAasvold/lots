@@ -510,6 +510,61 @@ paths:
         '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
         '403': { $ref: './common.yaml#/components/responses/Forbidden' }
         '409': { $ref: './common.yaml#/components/responses/Conflict' }
+        '422': { $ref: './common.yaml#/components/responses/Unprocessable' }
+
+  /admin/webhooks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [admin]
+      operationId: adminUpdateWebhook
+      summary: Uppdatera webhook-endpoint (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateWebhookEndpointRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpoint' }
+        '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.yaml#/components/responses/NotFound' }
+        '422': { $ref: './common.yaml#/components/responses/Unprocessable' }
+
+  /admin/webhooks/{id}/deliveries:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [admin]
+      operationId: adminListWebhookDeliveries
+      summary: Leveranslogg för en webhook (admin, INT-04)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, delivered, failed]
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Delivery log page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookDeliveryListPage' }
+        '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.yaml#/components/responses/NotFound' }
 
 components:
   securitySchemes:
@@ -904,3 +959,41 @@ components:
           items: { type: string }
           minItems: 1
         secret: { type: string, minLength: 16 }
+        active: { type: boolean, default: true }
+
+    UpdateWebhookEndpointRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        url: { type: string, format: uri }
+        event_types:
+          type: array
+          items: { type: string }
+          minItems: 1
+        secret: { type: string, minLength: 16 }
+        active: { type: boolean }
+
+    WebhookDeliveryLog:
+      type: object
+      required: [id, endpoint_id, event_id, status, attempts, created_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        endpoint_id: { type: string }
+        event_id: { type: string }
+        status: { type: string, enum: [pending, delivered, failed] }
+        attempts: { type: integer, minimum: 0 }
+        next_attempt_at: { type: ['string', 'null'], format: date-time }
+        last_response_code: { type: ['integer', 'null'] }
+        last_error: { type: ['string', 'null'] }
+        created_at: { type: string, format: date-time }
+
+    WebhookDeliveryListPage:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/WebhookDeliveryLog' }
+        next_cursor: { type: ['string', 'null'] }
