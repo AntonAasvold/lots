@@ -62,6 +62,14 @@ export class TkQueueView extends LitElement {
     wa-callout {
       margin-bottom: var(--tk-space-3);
     }
+    @media (max-width: 800px) {
+      h1 {
+        font-size: 1.2rem;
+      }
+      .hint {
+        display: none;
+      }
+    }
   `;
 
   override updated(changed: Map<string, unknown>): void {

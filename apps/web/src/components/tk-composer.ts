@@ -36,6 +36,24 @@ export class TkComposer extends LitElement {
       color: var(--tk-ink-muted);
       font-size: 0.8rem;
     }
+    @media (max-width: 800px) {
+      :host {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        border-radius: var(--tk-radius) var(--tk-radius) 0 0;
+        box-shadow: 0 -4px 16px color-mix(in srgb, var(--tk-ink) 8%, transparent);
+      }
+      .hint {
+        display: none;
+      }
+      .actions {
+        justify-content: flex-end;
+      }
+      wa-button {
+        min-width: 6.5rem;
+      }
+    }
   `;
 
   focusEditor(): void {

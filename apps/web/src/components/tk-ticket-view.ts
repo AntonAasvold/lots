@@ -38,6 +38,7 @@ export class TkTicketView extends LitElement {
   @state() private saving = false;
   @state() private sending = false;
   @state() private error = '';
+  @state() private detailsOpen = false;
 
   private unsubscribe: (() => void) | null = null;
   private reloadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -49,12 +50,26 @@ export class TkTicketView extends LitElement {
     .layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+      grid-template-areas:
+        'header side'
+        'thread side';
       gap: var(--tk-space-4);
       align-items: start;
     }
-    .main {
+    .header-block {
+      grid-area: header;
+      display: grid;
+      gap: var(--tk-space-3);
+      min-width: 0;
+    }
+    .thread-block {
+      grid-area: thread;
       display: grid;
       gap: var(--tk-space-4);
+      min-width: 0;
+    }
+    .side {
+      grid-area: side;
       min-width: 0;
     }
     header {
@@ -98,9 +113,38 @@ export class TkTicketView extends LitElement {
       gap: var(--tk-space-2);
       color: var(--tk-ink-muted);
     }
+    .details-toggle {
+      display: none;
+      width: 100%;
+    }
     @media (max-width: 960px) {
       .layout {
         grid-template-columns: 1fr;
+        grid-template-areas:
+          'header'
+          'thread';
+      }
+      .layout.show-details {
+        grid-template-areas:
+          'header'
+          'side'
+          'thread';
+      }
+      h1 {
+        font-size: 1.15rem;
+        min-width: 0;
+      }
+      .hint {
+        display: none;
+      }
+      .details-toggle {
+        display: inline-flex;
+      }
+      .side {
+        display: none;
+      }
+      .layout.show-details .side {
+        display: block;
       }
     }
   `;
@@ -309,8 +353,8 @@ export class TkTicketView extends LitElement {
         <wa-icon slot="start" name="arrow-left" aria-hidden="true"></wa-icon>
         ${sv.ticket.back}
       </wa-button>
-      <div class="layout">
-        <div class="main">
+      <div class="layout ${this.detailsOpen ? 'show-details' : ''}">
+        <div class="header-block">
           <header>
             <div class="top">
               <span class="num">#${t.number}</span>
@@ -324,22 +368,38 @@ export class TkTicketView extends LitElement {
               ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
               : nothing}
           </header>
+          <wa-button
+            class="details-toggle"
+            variant="neutral"
+            appearance="outlined"
+            @click=${() => {
+              this.detailsOpen = !this.detailsOpen;
+            }}
+          >
+            ${this.detailsOpen ? sv.ticket.hideDetails : sv.ticket.showDetails}
+          </wa-button>
+        </div>
+        <div class="thread-block">
           <tk-message-thread .messages=${t.messages ?? []}></tk-message-thread>
           <tk-composer
             .busy=${this.sending}
             @tk-send=${(e: Event) => void this.onSend(e)}
           ></tk-composer>
         </div>
-        <tk-ticket-sidebar
-          .ticket=${t}
-          .events=${this.events}
-          .agents=${this.agents}
-          .groups=${this.groups}
-          .saving=${this.saving}
-          @tk-patch=${(e: Event) =>
-            void this.patch((e as CustomEvent<components['schemas']['PatchTicketRequest']>).detail)}
-          @tk-open-customer=${this.onOpenCustomer}
-        ></tk-ticket-sidebar>
+        <div class="side">
+          <tk-ticket-sidebar
+            .ticket=${t}
+            .events=${this.events}
+            .agents=${this.agents}
+            .groups=${this.groups}
+            .saving=${this.saving}
+            @tk-patch=${(e: Event) =>
+              void this.patch(
+                (e as CustomEvent<components['schemas']['PatchTicketRequest']>).detail,
+              )}
+            @tk-open-customer=${this.onOpenCustomer}
+          ></tk-ticket-sidebar>
+        </div>
       </div>
     `;
   }

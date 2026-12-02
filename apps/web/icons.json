@@ -3,6 +3,7 @@
   "solid": [
     "arrow-left",
     "arrow-right-from-bracket",
+    "bars",
     "bell",
     "book",
     "circle-check",
@@ -14,7 +15,8 @@
     "right-to-bracket",
     "user",
     "plug",
-    "users"
+    "users",
+    "xmark"
   ],
   "regular": []
 }

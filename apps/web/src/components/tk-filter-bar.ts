@@ -39,6 +39,20 @@ export class TkFilterBar extends LitElement {
     wa-select {
       min-width: 10rem;
     }
+    @media (max-width: 800px) {
+      .bar {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+      wa-select {
+        min-width: 0;
+        width: 100%;
+      }
+      wa-button {
+        width: 100%;
+      }
+    }
   `;
 
   private emit(): void {

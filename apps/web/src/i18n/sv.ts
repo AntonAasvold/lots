@@ -27,6 +27,8 @@ export const sv = {
     notifications: 'Notiser',
     signOut: 'Logga ut',
     signedInAs: 'Inloggad som',
+    openMenu: 'Öppna meny',
+    closeMenu: 'Stäng meny',
   },
 
   login: {
@@ -144,6 +146,8 @@ export const sv = {
     source: 'Källa',
     tags: 'Taggar',
     keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status · sidopanel för annan agent',
+    showDetails: 'Visa detaljer',
+    hideDetails: 'Dölj detaljer',
   },
 
   newTicket: {
