@@ -63,7 +63,7 @@ export function createApp(deps: AppDeps): Hono {
         verify: deps.oidc.verify,
       }),
     );
-    agent.route('/', agentRoutes());
+    agent.route('/', agentRoutes(deps.oidc.db));
     app.route('/agent/v1', agent);
   }
 
