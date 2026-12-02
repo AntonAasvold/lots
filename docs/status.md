@@ -2,14 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 28)
+## 2026-12-01 (pass 29)
 
 **Gjort**
-- Web Awesome-grund (Petvold-mönster, endast core): `@awesome.me/webawesome`, `wa-theme-lots`, lokala FA-ikoner, login/topbar/notiser med `wa-*`.
+- Web Awesome formulär (core): sök, filter, kundväljare, nytt ärende, composer, ärende-sidebar med `wa-input`/`wa-textarea`/`wa-select`/`wa-button`.
 
 **Nästa steg**
-1. Merga öppna PR:er (F0–F3 + WA-grund).
-2. Fortsätt WA i formulär (nytt ärende, filter, composer, sidebar).
+1. Merga öppna PR:er (F0–F3 + WA-grund + WA-formulär).
+2. WA i listor/badges (status/prio, kölista) om önskat.
 3. Fas 4: Integrations-API (F4-01).
 
 **Öppet**

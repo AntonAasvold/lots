@@ -1,5 +1,8 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/button-group/button-group.js';
+import '@awesome.me/webawesome/dist/components/textarea/textarea.js';
 import { sv } from '../i18n/sv.ts';
 
 @customElement('tk-composer')
@@ -17,32 +20,10 @@ export class TkComposer extends LitElement {
       padding: var(--tk-space-3);
     }
     .mode {
-      display: flex;
-      gap: var(--tk-space-2);
       margin-bottom: var(--tk-space-2);
     }
-    .mode button {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-paper);
-      border-radius: var(--tk-radius);
-      padding: 0.35rem 0.65rem;
-      cursor: pointer;
-      font: inherit;
-    }
-    .mode button.active {
-      background: var(--tk-accent);
-      border-color: var(--tk-accent);
-      color: white;
-    }
-    textarea {
+    wa-textarea {
       width: 100%;
-      min-height: 6rem;
-      resize: vertical;
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.6rem 0.7rem;
-      font: inherit;
-      background: var(--tk-paper);
     }
     .actions {
       display: flex;
@@ -55,24 +36,10 @@ export class TkComposer extends LitElement {
       color: var(--tk-ink-muted);
       font-size: 0.8rem;
     }
-    .send {
-      border: 0;
-      border-radius: var(--tk-radius);
-      background: var(--tk-accent);
-      color: white;
-      padding: 0.5rem 0.9rem;
-      cursor: pointer;
-      font: inherit;
-      font-weight: 600;
-    }
-    .send:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
   `;
 
   focusEditor(): void {
-    this.renderRoot.querySelector('textarea')?.focus();
+    this.renderRoot.querySelector('wa-textarea')?.focus();
   }
 
   setInternal(internal: boolean): void {
@@ -85,7 +52,7 @@ export class TkComposer extends LitElement {
   }
 
   private onInput(event: Event): void {
-    this.body = (event.target as HTMLTextAreaElement).value;
+    this.body = (event.target as HTMLTextAreaElement).value ?? '';
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -114,32 +81,43 @@ export class TkComposer extends LitElement {
   override render() {
     return html`
       <div class="mode" role="group" aria-label=${sv.ticket.replyMode}>
-        <button
-          type="button"
-          class=${!this.internal ? 'active' : ''}
-          @click=${() => this.setMode(false)}
-        >
-          ${sv.ticket.public}
-        </button>
-        <button
-          type="button"
-          class=${this.internal ? 'active' : ''}
-          @click=${() => this.setMode(true)}
-        >
-          ${sv.ticket.internal}
-        </button>
+        <wa-button-group>
+          <wa-button
+            size="small"
+            variant=${!this.internal ? 'brand' : 'neutral'}
+            appearance=${!this.internal ? 'accent' : 'outlined'}
+            @click=${() => this.setMode(false)}
+          >
+            ${sv.ticket.public}
+          </wa-button>
+          <wa-button
+            size="small"
+            variant=${this.internal ? 'brand' : 'neutral'}
+            appearance=${this.internal ? 'accent' : 'outlined'}
+            @click=${() => this.setMode(true)}
+          >
+            ${sv.ticket.internal}
+          </wa-button>
+        </wa-button-group>
       </div>
-      <textarea
+      <wa-textarea
+        rows="4"
+        resize="vertical"
         .value=${this.body}
         placeholder=${this.internal ? sv.ticket.internalPlaceholder : sv.ticket.publicPlaceholder}
         @input=${this.onInput}
         @keydown=${this.onKeyDown}
-      ></textarea>
+      ></wa-textarea>
       <div class="actions">
         <span class="hint">${sv.ticket.sendHint}</span>
-        <button class="send" type="button" ?disabled=${this.busy || !this.body.trim()} @click=${this.submit}>
+        <wa-button
+          variant="brand"
+          ?loading=${this.busy}
+          ?disabled=${this.busy || !this.body.trim()}
+          @click=${this.submit}
+        >
           ${sv.ticket.send}
-        </button>
+        </wa-button>
       </div>
     `;
   }

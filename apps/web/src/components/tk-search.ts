@@ -1,5 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
+import '@awesome.me/webawesome/dist/components/input/input.js';
 import { sv } from '../i18n/sv.ts';
 
 @customElement('tk-search')
@@ -13,19 +15,9 @@ export class TkSearch extends LitElement {
       display: block;
       min-width: 0;
     }
-    input {
+    wa-input {
       width: 100%;
       max-width: 28rem;
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius);
-      padding: 0.45rem 0.7rem;
-      background: var(--tk-paper);
-      color: var(--tk-ink);
-      font: inherit;
-    }
-    input:focus {
-      outline: 2px solid var(--tk-focus);
-      outline-offset: 1px;
     }
   `;
 
@@ -42,19 +34,22 @@ export class TkSearch extends LitElement {
   }
 
   focusInput(): void {
-    this.renderRoot.querySelector('input')?.focus();
+    this.renderRoot.querySelector('wa-input')?.focus();
   }
 
   override render() {
     return html`
-      <input
+      <wa-input
         type="search"
         .value=${this.value}
         placeholder=${this.placeholder}
         aria-label=${this.placeholder}
         ?disabled=${this.disabled}
+        clearable
         @input=${this.onInput}
-      />
+      >
+        <wa-icon slot="start" name="magnifying-glass" aria-hidden="true"></wa-icon>
+      </wa-input>
     `;
   }
 }
