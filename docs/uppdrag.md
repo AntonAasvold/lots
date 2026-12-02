@@ -97,4 +97,4 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 Inte bundet till aktuell fas; plockas in där det gör minst friktion i roadmapen.
 
-- [ ] **UI: tilldela annan handläggare (TCK-05).** Lista agenter i ärendets grupp (`GET /agent/v1/agents?group_id=`), väljare i ärendesidopanelen; behåll `a` = tilldela mig. Eventuellt även byt grupp.
+- [x] **UI: tilldela annan handläggare (TCK-05).** Lista agenter i ärendets grupp (`GET /agent/v1/agents?group_id=`), väljare i ärendesidopanelen; behåll `a` = tilldela mig. Eventuellt även byt grupp.

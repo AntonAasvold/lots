@@ -14,10 +14,13 @@ type TicketEvent = components['schemas']['TicketEvent'];
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 
+type AgentSummary = components['schemas']['AgentSummary'];
+
 @customElement('tk-ticket-sidebar')
 export class TkTicketSidebar extends LitElement {
   @property({ attribute: false }) ticket: TicketDetail | null = null;
   @property({ attribute: false }) events: TicketEvent[] = [];
+  @property({ attribute: false }) agents: AgentSummary[] = [];
   @property({ type: Boolean }) saving = false;
 
   static styles = css`
@@ -95,9 +98,24 @@ export class TkTicketSidebar extends LitElement {
     this.patch({ tags });
   }
 
+  private onAssignee(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.patch({ assignee_id: value ? value : null });
+  }
+
   override render() {
     const t = this.ticket;
     if (!t) return html``;
+    const assigneeOptions = [...this.agents];
+    if (t.assignee_id && !assigneeOptions.some((a) => a.id === t.assignee_id)) {
+      assigneeOptions.unshift({
+        id: t.assignee_id,
+        display_name: t.assignee_id,
+        email: 'unknown@example.com',
+        role: 'agent',
+        active: true,
+      });
+    }
     return html`
       <div class="panel">
         <div>
@@ -122,6 +140,17 @@ export class TkTicketSidebar extends LitElement {
             >
               ${PRIORITIES.map(
                 (p) => html`<wa-option value=${p}>${sv.priority[p]}</wa-option>`,
+              )}
+            </wa-select>
+            <wa-select
+              label=${sv.ticket.assignee}
+              value=${t.assignee_id ?? ''}
+              ?disabled=${this.saving || !t.group_id}
+              @change=${this.onAssignee}
+            >
+              <wa-option value="">${sv.ticket.unassigned}</wa-option>
+              ${assigneeOptions.map(
+                (a) => html`<wa-option value=${a.id}>${a.display_name}</wa-option>`,
               )}
             </wa-select>
             <wa-input
@@ -153,10 +182,6 @@ export class TkTicketSidebar extends LitElement {
                 >${t.customer_name || t.customer_id}</a
               >
             </dd>
-          </div>
-          <div>
-            <dt>${sv.ticket.assignee}</dt>
-            <dd>${t.assignee_id ?? sv.ticket.unassigned}</dd>
           </div>
           <div>
             <dt>${sv.ticket.group}</dt>

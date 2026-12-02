@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { getCustomerById, listCustomers, resolveCustomer } from '@lots/customers';
+import { isAgentInGroup, listAgents } from '@lots/identity';
 import {
   InvalidStatusTransitionError,
   applyPublicAgentReply,
@@ -176,6 +177,30 @@ export function agentRoutes(
         active: g.active,
       })),
     });
+  });
+
+  app.get('/agents', async (c) => {
+    const agent = c.get('agent');
+    const groupId = c.req.query('group_id') || undefined;
+    const limitRaw = c.req.query('limit');
+    const limit = limitRaw ? Number(limitRaw) : undefined;
+    if (agent.role !== 'admin') {
+      if (!groupId) {
+        return problem(c, 422, 'Unprocessable Entity', 'group_id is required');
+      }
+      if (!agent.groups.some((g) => g.id === groupId)) {
+        return problem(c, 403, 'Forbidden', 'Not a member of this group');
+      }
+      const member = await isAgentInGroup(db, agent.id, groupId);
+      if (!member) {
+        return problem(c, 403, 'Forbidden', 'Not a member of this group');
+      }
+    }
+    const page = await listAgents(db, {
+      group_id: groupId,
+      limit: Number.isFinite(limit) ? limit : undefined,
+    });
+    return c.json(page);
   });
 
   app.get('/tickets', async (c) => {

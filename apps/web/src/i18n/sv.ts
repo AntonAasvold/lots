@@ -142,7 +142,7 @@ export const sv = {
     group: 'Grupp',
     source: 'Källa',
     tags: 'Taggar',
-    keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status',
+    keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status · sidopanel för annan agent',
   },
 
   newTicket: {

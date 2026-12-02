@@ -106,6 +106,61 @@ export async function listGroupsForAgent(client: SqlClient, agentId: string): Pr
   }));
 }
 
+export type AgentSummary = {
+  id: string;
+  display_name: string;
+  email: string;
+  role: AgentRole;
+  active: boolean;
+};
+
+/** Active agents, optionally limited to a group (TCK-05 assign picker). */
+export async function listAgents(
+  client: SqlClient,
+  opts: { group_id?: string; limit?: number } = {},
+): Promise<{ data: AgentSummary[]; next_cursor: null }> {
+  const limit = Math.min(Math.max(opts.limit ?? 100, 1), 100);
+  const params: unknown[] = [];
+  const where: string[] = ['a.active = true'];
+  if (opts.group_id) {
+    params.push(opts.group_id);
+    where.push(
+      `exists (select 1 from identity.group_members gm where gm.agent_id = a.id and gm.group_id = $${params.length})`,
+    );
+  }
+  params.push(limit);
+  const { rows } = await client.query(
+    `select a.id, a.display_name, a.email, a.role, a.active
+       from identity.agents a
+      where ${where.join(' and ')}
+      order by a.display_name asc, a.id asc
+      limit $${params.length}`,
+    params,
+  );
+  return {
+    data: rows.map((row) => ({
+      id: String(row.id),
+      display_name: String(row.display_name),
+      email: String(row.email),
+      role: row.role === 'admin' ? 'admin' : 'agent',
+      active: Boolean(row.active),
+    })),
+    next_cursor: null,
+  };
+}
+
+export async function isAgentInGroup(
+  client: SqlClient,
+  agentId: string,
+  groupId: string,
+): Promise<boolean> {
+  const { rows } = await client.query(
+    `select 1 from identity.group_members where agent_id = $1 and group_id = $2`,
+    [agentId, groupId],
+  );
+  return Boolean(rows[0]);
+}
+
 function mapAgent(row: Record<string, unknown>): Agent {
   return {
     id: String(row.id),
