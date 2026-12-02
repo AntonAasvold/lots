@@ -8,11 +8,12 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 const contractsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../contracts');
 
-export type ContractSurface = 'agent' | 'api';
+export type ContractSurface = 'agent' | 'api' | 'customer';
 
 const files: Record<ContractSurface, string> = {
   agent: 'agent.yaml',
   api: 'api.yaml',
+  customer: 'customer.yaml',
 };
 
 export function loadContractYaml(surface: ContractSurface): string {

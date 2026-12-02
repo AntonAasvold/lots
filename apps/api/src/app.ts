@@ -96,12 +96,16 @@ export function createApp(deps: AppDeps): Hono {
   app.get('/api/v1/common.yaml', (c) =>
     c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
   );
+  app.get('/customer/v1/common.yaml', (c) =>
+    c.body(commonYaml(), 200, { 'content-type': 'application/yaml; charset=utf-8' }),
+  );
 
   app.get('/docs', (c) => {
     const html = docsPage({
       sources: [
         { url: '/agent/v1/openapi.yaml', title: 'Agent API' },
         { url: '/api/v1/openapi.yaml', title: 'Integrations API' },
+        { url: '/customer/v1/openapi.yaml', title: 'Customer API' },
       ],
       defaultApiKey: deps.docsDefaultApiKey,
     });
@@ -137,6 +141,10 @@ export function createApp(deps: AppDeps): Hono {
     api.route('/', integrationRoutes(deps.integrations.db, { storage: deps.storage }));
   }
   app.route('/api/v1', api);
+
+  const customer = new Hono();
+  customer.route('/', mountOpenApi('customer'));
+  app.route('/customer/v1', customer);
 
   return app;
 }

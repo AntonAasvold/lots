@@ -123,9 +123,15 @@ test('F4-01/F4-02: OpenAPI contracts are public on each surface', async () => {
   assert.equal(yaml.status, 200);
   assert.match(await yaml.text(), /Integrations API/);
 
+  const customer = await app.request('http://localhost/customer/v1/openapi.json');
+  assert.equal(customer.status, 200);
+  const customerDoc = (await customer.json()) as { info: { title: string } };
+  assert.match(customerDoc.info.title, /Customer/i);
+
   const docs = await app.request('http://localhost/docs');
   assert.equal(docs.status, 200);
   const html = await docs.text();
   assert.match(html, /Scalar\.createApiReference/);
   assert.match(html, /\/api\/v1\/openapi\.yaml/);
+  assert.match(html, /\/customer\/v1\/openapi\.yaml/);
 });
