@@ -172,7 +172,7 @@ export class TkQueueView extends LitElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (isTypingTarget(event.target)) return;
+    if (isTypingTarget(event.target, event)) return;
     if (event.key === 'j') {
       event.preventDefault();
       this.selectedIndex = nextIndex(this.selectedIndex, this.tickets.length);
