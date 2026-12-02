@@ -112,3 +112,29 @@ export async function getCustomerById(
     metadata: mapped.metadata ?? {},
   };
 }
+
+/** Look up several customers at once (e.g. to enrich ticket lists). */
+export async function getCustomersByIds(
+  client: SqlClient,
+  ids: readonly string[],
+): Promise<Map<string, CustomerSummary>> {
+  const map = new Map<string, CustomerSummary>();
+  if (ids.length === 0) return map;
+  const { rows } = await client.query(
+    `select id, name, email, phone, external_ref, created_at
+       from customers.customers
+      where id = any($1::text[])`,
+    [[...new Set(ids)]],
+  );
+  for (const row of rows) {
+    const mapped = mapCustomer(row);
+    map.set(mapped.id, {
+      id: mapped.id,
+      name: mapped.name,
+      email: mapped.email,
+      phone: mapped.phone,
+      external_ref: mapped.external_ref,
+    });
+  }
+  return map;
+}

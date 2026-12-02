@@ -135,7 +135,9 @@ paths:
       tags: [tickets]
       operationId: patchIntegrationTicket
       summary: Uppdatera prioritet, metadata, taggar eller status
-      description: Kräver scope `tickets:write`. Status enligt tillåtna övergångar (TCK-02).
+      description: |
+        Kräver scope `tickets:write`. Status enligt tillåtna övergångar (TCK-02);
+        otillåten övergång ger `409`. `metadata` ersätter hela metadata-objektet.
       requestBody:
         required: true
         content:
@@ -152,6 +154,7 @@ paths:
         '401': { $ref: './common.yaml#/components/responses/Unauthenticated' }
         '403': { $ref: './common.yaml#/components/responses/Forbidden' }
         '404': { $ref: './common.yaml#/components/responses/NotFound' }
+        '409': { $ref: './common.yaml#/components/responses/Conflict' }
         '422': { $ref: './common.yaml#/components/responses/Unprocessable' }
         '429': { $ref: './common.yaml#/components/responses/TooManyRequests' }
 
@@ -164,7 +167,8 @@ paths:
       summary: Lägg till meddelande
       description: |
         Kräver scope `tickets:write`. `internal: true` kräver dessutom
-        `tickets:internal`.
+        `tickets:internal`. Meddelande på ett stängt
+        ärende ger `409` (TCK-09).
       parameters:
         - $ref: './common.yaml#/components/parameters/IdempotencyKey'
       requestBody:

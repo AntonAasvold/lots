@@ -39,13 +39,18 @@ export {
 } from './policy.ts';
 
 export {
+  InvalidCursorError,
+  findTicketByExternalRef,
   getTicketById,
   getTicketByNumber,
+  getTicketForIntegration,
   listAttachmentsForTicket,
   listEventsForTicket,
   listMessagesForTicket,
   listTicketsForAgent,
   listTicketsForCustomer,
+  listTicketsForIntegration,
+  type IntegrationListQuery,
   type ListTicketsQuery,
   type TicketQueue,
   type TicketRow,

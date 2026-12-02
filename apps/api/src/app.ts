@@ -130,7 +130,7 @@ export function createApp(deps: AppDeps): Hono {
   api.route('/', mountOpenApi('api'));
   if (deps.integrations) {
     api.use('*', apiKeyAuthMiddleware({ db: deps.integrations.db }));
-    api.route('/', integrationRoutes());
+    api.route('/', integrationRoutes(deps.integrations.db));
   }
   app.route('/api/v1', api);
 

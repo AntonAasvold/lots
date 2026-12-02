@@ -1,4 +1,9 @@
-import { canReadTicket, type AgentActor, type TicketAccess } from './policy.ts';
+import {
+  canReadTicket,
+  type AgentActor,
+  type IntegrationActor,
+  type TicketAccess,
+} from './policy.ts';
 import type { SqlClient } from './repository.ts';
 import type { TicketStatus } from './status.ts';
 
@@ -280,23 +285,31 @@ export async function listAttachmentsForTicket(client: SqlClient, ticketId: stri
 export async function listEventsForTicket(
   client: SqlClient,
   ticketId: string,
-  opts: { limit?: number; cursor?: string | null } = {},
+  opts: {
+    limit?: number;
+    cursor?: string | null;
+    /** MSG-02: hide events that reveal internal messages (integrations without tickets:internal). */
+    excludeInternal?: boolean;
+  } = {},
 ): Promise<{ data: Array<Record<string, unknown>>; next_cursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
   const params: unknown[] = [ticketId];
-  let cursorClause = '';
+  const where: string[] = ['e.ticket_id = $1'];
   if (opts.cursor) {
-    const c = decodeCursor(opts.cursor);
-    params.push(c.t, c.id);
-    cursorClause = `and (e.created_at, e.id::text) < ($2::timestamptz, $3)`;
+    const c = decodeCursorStrict(opts.cursor);
+    if (!/^\d+$/.test(c.id)) throw new InvalidCursorError();
+    params.push(c.id);
+    where.push(`e.id < $${params.length}::bigint`);
+  }
+  if (opts.excludeInternal) {
+    where.push(`not (e.type = 'message.created' and e.data->>'internal' = 'true')`);
   }
   params.push(limit + 1);
   const { rows } = await client.query(
     `select e.id, e.ticket_id, e.type, e.actor_type, e.actor_id, e.data, e.created_at
        from tickets.ticket_events e
-      where e.ticket_id = $1
-      ${cursorClause}
-      order by e.created_at desc, e.id desc
+      where ${where.join(' and ')}
+      order by e.id desc
       limit $${params.length}`,
     params,
   );
@@ -317,4 +330,128 @@ export async function listEventsForTicket(
         ).toString('base64url')
       : null;
   return { data: page, next_cursor: next };
+}
+
+/** Raised for malformed pagination cursors (mapped to 422 by routes). */
+export class InvalidCursorError extends Error {
+  readonly code = 'invalid_cursor';
+
+  constructor() {
+    super('Invalid cursor');
+    this.name = 'InvalidCursorError';
+  }
+}
+
+function decodeCursorStrict(cursor: string): CursorPayload {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as CursorPayload).t === 'string' &&
+      typeof (parsed as CursorPayload).id === 'string'
+    ) {
+      return parsed as CursorPayload;
+    }
+  } catch {
+    /* fall through */
+  }
+  throw new InvalidCursorError();
+}
+
+const PG_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)$/;
+
+export type IntegrationListQuery = {
+  status?: TicketStatus[];
+  external_ref?: string;
+  /** ISO-8601; only tickets with updated_at >= value. */
+  updated_since?: string;
+  limit?: number;
+  cursor?: string | null;
+};
+
+/**
+ * INT-05: tickets owned by the integration's API client, newest update first.
+ * Filters explicitly on api_client_id; policy is applied as a second guard.
+ */
+export async function listTicketsForIntegration(
+  client: SqlClient,
+  actor: IntegrationActor,
+  query: IntegrationListQuery,
+): Promise<{ data: TicketRow[]; next_cursor: string | null }> {
+  const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
+  const params: unknown[] = [actor.api_client_id];
+  const where: string[] = ['t.api_client_id = $1'];
+
+  if (query.status?.length) {
+    params.push(query.status);
+    where.push(`t.status = any($${params.length}::tickets.ticket_status[])`);
+  }
+  if (query.external_ref) {
+    params.push(query.external_ref);
+    where.push(`t.external_ref = $${params.length}`);
+  }
+  if (query.updated_since) {
+    params.push(query.updated_since);
+    where.push(`t.updated_at >= $${params.length}::timestamptz`);
+  }
+  if (query.cursor) {
+    const c = decodeCursorStrict(query.cursor);
+    // Cursor carries Postgres' own microsecond-precision timestamp text.
+    if (!PG_TIMESTAMP_RE.test(c.t)) throw new InvalidCursorError();
+    params.push(c.t, c.id);
+    where.push(`(t.updated_at, t.id) < ($${params.length - 1}::timestamptz, $${params.length}::text)`);
+  }
+
+  params.push(limit + 1);
+  const { rows } = await client.query(
+    `select t.*, t.updated_at::text as updated_at_cursor
+       from tickets.tickets t
+      where ${where.join(' and ')}
+      order by t.updated_at desc, t.id desc
+      limit $${params.length}`,
+    params,
+  );
+
+  const pageRows = rows.slice(0, limit);
+  const data = pageRows.map(mapTicket).filter((t) => canReadTicket(actor, t));
+  const last = pageRows[pageRows.length - 1];
+  const next =
+    rows.length > limit && last
+      ? Buffer.from(
+          JSON.stringify({ t: String(last.updated_at_cursor), id: String(last.id) } satisfies CursorPayload),
+          'utf8',
+        ).toString('base64url')
+      : null;
+  return { data, next_cursor: next };
+}
+
+/** INT-05 / NFR-02: other clients' tickets are indistinguishable from missing ones. */
+export async function getTicketForIntegration(
+  client: SqlClient,
+  actor: IntegrationActor,
+  id: string,
+): Promise<TicketRow | null> {
+  const { rows } = await client.query(
+    `select * from tickets.tickets where id = $1 and api_client_id = $2`,
+    [id, actor.api_client_id],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const ticket = mapTicket(row);
+  return canReadTicket(actor, ticket) ? ticket : null;
+}
+
+/** AUT-01: lookup by the client-owned external_ref, scoped to the client. */
+export async function findTicketByExternalRef(
+  client: SqlClient,
+  apiClientId: string,
+  externalRef: string,
+): Promise<TicketRow | null> {
+  const { rows } = await client.query(
+    `select * from tickets.tickets where api_client_id = $1 and external_ref = $2`,
+    [apiClientId, externalRef],
+  );
+  const row = rows[0];
+  return row ? mapTicket(row) : null;
 }

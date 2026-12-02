@@ -86,3 +86,54 @@ export async function resolveCustomer(
     external_ref: String(row.external_ref),
   };
 }
+
+export type UpsertCustomerForClientInput = {
+  api_client_id: string;
+  external_ref: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+};
+
+/**
+ * AUT-01 / TCK-04: upsert a customer on (api_client_id, external_ref).
+ * Omitted name/email/phone never overwrite existing values; a new customer
+ * without a name falls back to its external_ref (name is NOT NULL).
+ */
+export async function upsertCustomerForClient(
+  client: SqlClient,
+  input: UpsertCustomerForClientInput,
+): Promise<CustomerRow> {
+  const externalRef = input.external_ref.trim();
+  if (!externalRef) throw new Error('external_ref is required');
+  const name = input.name?.trim() || null;
+
+  const result = await client.query(
+    `insert into customers.customers
+       (id, api_client_id, external_ref, name, email, phone)
+     values ($1, $2, $3, coalesce($4::text, $3), $5::text, $6::text)
+     on conflict (api_client_id, external_ref) do update
+       set name = coalesce($4::text, customers.customers.name),
+           email = coalesce($5::text, customers.customers.email),
+           phone = coalesce($6::text, customers.customers.phone),
+           updated_at = now()
+     returning id, name, email, phone, external_ref`,
+    [
+      createId('cus'),
+      input.api_client_id,
+      externalRef,
+      name,
+      input.email ?? null,
+      input.phone ?? null,
+    ],
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error('customer upsert returned no row');
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    email: row.email == null ? null : String(row.email),
+    phone: row.phone == null ? null : String(row.phone),
+    external_ref: String(row.external_ref),
+  };
+}

@@ -137,6 +137,8 @@ export type UpdateTicketInput = {
   first_response_at: string | null;
   resolved_at: string | null;
   closed_at: string | null;
+  /** When set, replaces the ticket metadata; omitted leaves it untouched. */
+  metadata?: Record<string, unknown>;
   actor_type: 'agent' | 'customer' | 'system' | 'integration';
   actor_id?: string | null;
   event_type: string;
@@ -157,7 +159,8 @@ export async function updateTicketWithEventAndOutbox(
             tags = $6,
             first_response_at = $7::timestamptz,
             resolved_at = $8::timestamptz,
-            closed_at = $9::timestamptz
+            closed_at = $9::timestamptz,
+            metadata = coalesce($10::jsonb, metadata)
       where id = $1`,
     [
       input.ticket_id,
@@ -169,6 +172,7 @@ export async function updateTicketWithEventAndOutbox(
       input.first_response_at,
       input.resolved_at,
       input.closed_at,
+      input.metadata === undefined ? null : JSON.stringify(input.metadata),
     ],
   );
 
