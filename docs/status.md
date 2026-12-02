@@ -2,13 +2,13 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 2)
+## 2026-12-01 (pass 3)
 
 **Gjort**
-- F0-02: `compose.dev.yaml` med Postgres 18.7 (port 5433), Keycloak 26 realm `lots` (port 8081), MinIO med bucket `lots` (port 9002). `.env.example` och `scripts/get-dev-token.sh`. `up -d --wait` friskt; token för `agent1` verifierad (`aud: lots-api`).
+- F0-03: dbmate, `npm run migrate` mot `lots` och `lots_test`, migrering `0001_schemas.sql` (extensions + scheman + roller), `npm run test:db` visar att modulroller isoleras.
 
 **Nästa steg**
-1. Uppdrag F0-03: dbmate-migreringar, scheman/roller och `test:db`.
+1. Uppdrag F0-04: appskal för api, worker och web.
 
 **Öppet**
 - Specen säger att inloggningsvyn har e-post/lösenord och glömt lösenord, men inloggningen är OIDC. Förslag: `/login` skickar vidare till Keycloak/Entra, lösenord hanteras där.
