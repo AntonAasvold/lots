@@ -141,7 +141,7 @@ export class TkApp extends LitElement {
 
   private onGlobalKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (isTypingTarget(event.target)) return;
+    if (isTypingTarget(event.target, event)) return;
     event.preventDefault();
     const topbar = this.renderRoot.querySelector('tk-topbar') as TkTopbar | null;
     topbar?.focusSearch();

@@ -188,27 +188,24 @@ export class TkTicketView extends LitElement {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (isTypingTarget(event.target) && !(event.ctrlKey || event.metaKey)) return;
+    // WA form controls retarget events to the host; skip shortcuts while typing.
+    if (isTypingTarget(event.target, event) && !(event.ctrlKey || event.metaKey)) return;
     if (event.key === 'r' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (isTypingTarget(event.target)) return;
       event.preventDefault();
       this.composer()?.setInternal(false);
       return;
     }
     if (event.key === 'i' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (isTypingTarget(event.target)) return;
       event.preventDefault();
       this.composer()?.setInternal(true);
       return;
     }
     if (event.key === 'a' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (isTypingTarget(event.target)) return;
       event.preventDefault();
       void this.assignToMe();
       return;
     }
     if (event.key === 's' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (isTypingTarget(event.target)) return;
       event.preventDefault();
       if (event.shiftKey) {
         this.sidebar()?.focusStatus();
