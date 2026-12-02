@@ -90,6 +90,35 @@ export const sv = {
     tags: 'Taggar',
     keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status',
   },
+
+  newTicket: {
+    title: 'Nytt ärende',
+    subject: 'Ämne',
+    description: 'Beskrivning',
+    noGroup: 'Ingen grupp',
+    create: 'Skapa ärende',
+    saving: 'Skapar…',
+    cancel: 'Avbryt',
+  },
+
+  customer: {
+    searchLabel: 'Kund',
+    searchPlaceholder: 'Sök namn, e-post eller referens…',
+    searching: 'Söker…',
+    createToggle: 'Ny kund',
+    useNew: 'Använd ny kund',
+    newCustomer: 'Ny kund',
+    change: 'Byt kund',
+    name: 'Namn',
+    email: 'E-post',
+    phone: 'Telefon',
+    loading: 'Hämtar kund…',
+    notFound: 'Kunden hittades inte.',
+    externalRef: 'Extern referens',
+    tickets: 'Ärenden',
+    noTickets: 'Inga synliga ärenden för kunden.',
+    updated: 'Uppdaterad',
+  },
 } as const;
 
 export type SvMessages = typeof sv;
