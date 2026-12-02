@@ -1,7 +1,10 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
 import { sv } from '../i18n/sv.ts';
 import './tk-search.ts';
+import './tk-notifications.ts';
 import type { TkSearch } from './tk-search.ts';
 
 @customElement('tk-topbar')
@@ -39,16 +42,6 @@ export class TkTopbar extends LitElement {
       font-size: 0.875rem;
       white-space: nowrap;
     }
-    button {
-      border: 1px solid var(--tk-line);
-      background: var(--tk-panel);
-      border-radius: var(--tk-radius);
-      padding: 0.4rem 0.7rem;
-      cursor: pointer;
-    }
-    button:hover {
-      background: var(--tk-accent-soft);
-    }
   `;
 
   private onSignOut(): void {
@@ -69,7 +62,10 @@ export class TkTopbar extends LitElement {
         <div class="actions">
           <tk-notifications .count=${this.unreadCount}></tk-notifications>
           <span class="who">${sv.topbar.signedInAs} ${this.displayName}</span>
-          <button type="button" @click=${this.onSignOut}>${sv.topbar.signOut}</button>
+          <wa-button variant="neutral" appearance="outlined" size="small" @click=${this.onSignOut}>
+            <wa-icon slot="start" name="arrow-right-from-bracket" aria-hidden="true"></wa-icon>
+            ${sv.topbar.signOut}
+          </wa-button>
         </div>
       </div>
     `;

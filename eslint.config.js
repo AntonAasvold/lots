@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/coverage/**',
       'apps/web/vite.config.ts',
       'scripts/**/*.mjs',
+      'apps/web/scripts/**/*.mjs',
       'playwright.config.ts',
       'e2e/**',
       'playwright-report/**',

@@ -1,10 +1,15 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import '@awesome.me/webawesome/dist/components/button/button.js';
+import '@awesome.me/webawesome/dist/components/callout/callout.js';
+import '@awesome.me/webawesome/dist/components/card/card.js';
+import '@awesome.me/webawesome/dist/components/icon/icon.js';
 import { sv } from '../i18n/sv.ts';
 
 @customElement('tk-login-view')
 export class TkLoginView extends LitElement {
   @property({ type: Boolean }) busy = false;
+  @property({ type: String }) error = '';
 
   static styles = css`
     :host {
@@ -16,38 +21,20 @@ export class TkLoginView extends LitElement {
         radial-gradient(circle at top left, var(--tk-accent-soft), transparent 40%),
         var(--tk-paper);
     }
-    .card {
+    wa-card {
       width: min(24rem, 100%);
-      background: var(--tk-panel);
-      border: 1px solid var(--tk-line);
-      border-radius: calc(var(--tk-radius) + 2px);
-      padding: var(--tk-space-6);
     }
-    h1 {
-      margin: 0 0 var(--tk-space-2);
-      font-size: 1.75rem;
+    .body {
+      display: grid;
+      gap: var(--tk-space-4);
     }
     p {
-      margin: 0 0 var(--tk-space-5);
+      margin: 0;
       color: var(--tk-ink-muted);
       line-height: 1.45;
     }
-    button {
+    wa-button {
       width: 100%;
-      border: 0;
-      border-radius: var(--tk-radius);
-      padding: 0.75rem 1rem;
-      background: var(--tk-accent);
-      color: white;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover:not(:disabled) {
-      background: var(--tk-accent-hover);
-    }
-    button:disabled {
-      opacity: 0.7;
-      cursor: wait;
     }
   `;
 
@@ -57,13 +44,24 @@ export class TkLoginView extends LitElement {
 
   override render() {
     return html`
-      <div class="card">
-        <h1>${sv.login.title}</h1>
-        <p>${sv.login.body}</p>
-        <button type="button" ?disabled=${this.busy} @click=${this.onLogin}>
-          ${this.busy ? sv.login.loading : sv.login.button}
-        </button>
-      </div>
+      <wa-card>
+        <h1 slot="header">${sv.login.title}</h1>
+        <div class="body">
+          <p>${sv.login.body}</p>
+          ${this.error
+            ? html`<wa-callout variant="danger">${this.error}</wa-callout>`
+            : nothing}
+          <wa-button
+            variant="brand"
+            ?loading=${this.busy}
+            ?disabled=${this.busy}
+            @click=${this.onLogin}
+          >
+            <wa-icon slot="start" name="right-to-bracket" aria-hidden="true"></wa-icon>
+            ${this.busy ? sv.login.loading : sv.login.button}
+          </wa-button>
+        </div>
+      </wa-card>
     `;
   }
 }
