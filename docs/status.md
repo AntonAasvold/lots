@@ -5,8 +5,8 @@ Läses i början och uppdateras i slutet av varje arbetspass. Här står bara de
 ## 2026-12-02 (pass 51)
 
 **Gjort**
-- Keycloak-login tema `lots` (färger/typografi som webben, svenska som standardspråk).
-- Monteras i `compose.dev.yaml` och `deploy/demo/compose.yaml`; realm sätter `loginTheme: lots`.
+- Keycloak-login tema `lots` med Web Awesome (`wa-input`/`wa-button`/`wa-checkbox`/`wa-callout`).
+- `npm run keycloak:sync-wa` vendorar WA-subset till temat; monteras i lokal/demo-compose.
 
 **Nästa steg**
 1. Merga öppna PR:er (#31–#51).

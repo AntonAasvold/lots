@@ -22,7 +22,8 @@
     "perf:seed": "node --env-file-if-exists=.env --import tsx scripts/perf-seed.ts",
     "perf:bench": "node --env-file-if-exists=.env --import tsx scripts/perf-bench.ts",
     "portal:demo": "node --env-file-if-exists=.env --import tsx scripts/customer-portal-demo.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "keycloak:sync-wa": "node scripts/sync-keycloak-wa.mjs"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
