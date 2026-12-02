@@ -10,8 +10,12 @@ dist
 coverage
 test-results
 playwright-report
-docs
+# Keep the in-app handbook for the web image build (help-view imports it).
+docs/**
+!docs/anvandare/
+!docs/anvandare/handbok.md
 **/*.md
+!docs/anvandare/handbok.md
 !package.json
 apps/web/test
 apps/api/test
