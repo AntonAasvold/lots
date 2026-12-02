@@ -157,15 +157,16 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
+      # Prefer HTTP realm check (works with start-dev + relative path); fall back to mgmt.
       test:
         [
           "CMD-SHELL",
-          "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'",
+          "(exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /auth/realms/lots HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q lots) || (exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK')",
         ]
       interval: 5s
-      timeout: 5s
-      retries: 36
-      start_period: 60s
+      timeout: 8s
+      retries: 48
+      start_period: 120s
 
   minio:
     image: cleanstart/minio:latest
