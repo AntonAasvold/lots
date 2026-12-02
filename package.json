@@ -1,0 +1,25 @@
+{
+  "name": "lots",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "modules/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"modules/*/test/*.test.ts\" \"apps/*/test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.16.0",
+    "tsx": "^4",
+    "typescript": "^5.9",
+    "typescript-eslint": "^8.74.0"
+  }
+}

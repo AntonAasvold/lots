@@ -2,13 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 0)
+## 2026-12-01 (pass 1)
 
 **Gjort**
-- Repot upplagt: mappstruktur enligt specen, `docs/SPEC.md` exporterad från specdokumentet, `CLAUDE.md`, `AGENTS.md`, Cursor-regler i `.cursor/rules/`, uppdragslista i `docs/uppdrag.md`, ADR-mall.
+- F0-01: npm workspaces (`modules/*`, `apps/*`), TypeScript strict, `node --test` med tsx, ESLint flat config. Ett trivialt test per workspace. `typecheck`, `lint` och `test` gröna.
+- Repot gjort publikt: https://github.com/AntonAasvold/lots
 
 **Nästa steg**
-1. Uppdrag F0-01 i `docs/uppdrag.md`: npm workspaces, TypeScript och testverktyg.
+1. Uppdrag F0-02: lokal miljö med `compose.dev.yaml` (Postgres 18, Keycloak, MinIO) och `.env.example`.
 
 **Öppet**
 - Specen säger att inloggningsvyn har e-post/lösenord och glömt lösenord, men inloggningen är OIDC. Förslag: `/login` skickar vidare till Keycloak/Entra, lösenord hanteras där.
