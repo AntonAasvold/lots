@@ -9,6 +9,7 @@ import {
 import type { Ping } from './db.ts';
 import { log } from './log.ts';
 import { agentRoutes } from './routes/agent.ts';
+import type { ListenClient } from './routes/stream.ts';
 
 export type AppDeps = {
   ping: Ping;
@@ -17,6 +18,7 @@ export type AppDeps = {
     db: SqlClient;
     jwks?: ReturnType<typeof createJwks>;
     verify?: Parameters<typeof oidcAuthMiddleware>[0]['verify'];
+    createListenClient?: () => Promise<ListenClient>;
   };
 };
 
@@ -63,7 +65,12 @@ export function createApp(deps: AppDeps): Hono {
         verify: deps.oidc.verify,
       }),
     );
-    agent.route('/', agentRoutes(deps.oidc.db));
+    agent.route(
+      '/',
+      agentRoutes(deps.oidc.db, {
+        createListenClient: deps.oidc.createListenClient,
+      }),
+    );
     app.route('/agent/v1', agent);
   }
 

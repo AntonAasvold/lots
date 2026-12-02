@@ -30,6 +30,11 @@ const app = createApp({
     db: {
       query: (text, params) => pool.query(text, params),
     },
+    createListenClient: async () => {
+      const client = new pg.Client({ connectionString: databaseUrl });
+      await client.connect();
+      return client;
+    },
   },
 });
 
