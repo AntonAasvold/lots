@@ -1,3 +1,4 @@
 .env
 keycloak/lots-realm.json
+keycloak/import/lots-realm.json
 backups/

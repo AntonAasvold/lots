@@ -38,8 +38,11 @@ if [ "$port" = 443 ]; then url="https://$domain"; else url="https://$domain:$por
 hex() { openssl rand -hex 24; }
 hash=$(docker run --rm caddy:2.11.7-alpine caddy hash-password --plaintext "$password")
 umask 077
-mkdir -p keycloak
-sed "s|__PUBLIC_URL__|$url|g" keycloak/lots-realm.template.json > keycloak/lots-realm.json
+mkdir -p keycloak/import
+# Remove mistaken directory left by Docker if a file mount was missing earlier.
+rm -rf keycloak/lots-realm.json
+sed "s|__PUBLIC_URL__|$url|g" keycloak/lots-realm.template.json > keycloak/import/lots-realm.json
+
 cat > .env <<ENV
 DEMO_DOMAIN=$domain
 DEMO_PUBLIC_URL=$url

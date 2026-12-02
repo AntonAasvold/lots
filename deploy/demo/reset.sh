@@ -6,10 +6,12 @@
 set -eu
 cd "$(dirname "$0")"
 [ -e .env ] || { echo "Ingen .env: kör ./setup.sh först." >&2; exit 1; }
-[ -e keycloak/lots-realm.json ] || {
+mkdir -p keycloak/import
+rm -rf keycloak/lots-realm.json
+if [ ! -f keycloak/import/lots-realm.json ]; then
   url=$(sed -n 's/^DEMO_PUBLIC_URL=//p' .env)
-  sed "s|__PUBLIC_URL__|$url|g" keycloak/lots-realm.template.json > keycloak/lots-realm.json
-}
+  sed "s|__PUBLIC_URL__|$url|g" keycloak/lots-realm.template.json > keycloak/import/lots-realm.json
+fi
 if [ "${1:-}" = "--build" ]; then
   docker compose build api worker web migrate
 else

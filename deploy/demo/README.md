@@ -4,28 +4,37 @@ Compose-stack för en VPS eller Proxmox-LXC: Caddy (HTTPS), Keycloak, MinIO, `ap
 
 ## Förutsättningar (LXC)
 
-På Proxmox: skapa en Debian/Ubuntu-container med Docker.
+På Proxmox: en Debian-container med Docker (Nesting + keyctl).
 
-1. **LXC-inställningar** (CT → Options / Features):
-   - Nesting: **på** (Docker-i-LXC)
-   - keyctl: **på** (behövs för vissa container-runtime)
-   - FUSE: valfritt
-2. **Resurser** (riktvärde): 4 vCPU, 8 GB RAM, 40+ GB disk.
-3. **Nät**: CT får IP (DHCP eller statisk). DNS A/AAAA för domänen pekar hit.
-4. **Portar**: 80/443 öppna mot CT (eller Cloudflare Tunnel utan öppna portar).
-5. Installera Docker Engine + Compose-plugin i CT.
+### Skapa CT från terminalen
+
+Skriptet `create-lxc.sh` körs **på Proxmox-noden** (eller via SSH):
 
 ```sh
-# exempel Debian/Ubuntu i CT
-apt update && apt install -y ca-certificates curl git
-curl -fsSL https://get.docker.com | sh
+# Från din Mac (ssh-nyckel till root@pve):
+PROXMOX_HOST=root@pve.example.com ./deploy/demo/create-lxc.sh
+
+# Eller direkt på PVE (kopiera skriptet eller klona repot där):
+./create-lxc.sh
 ```
 
-## Första gången
+Vanliga anpassningar:
 
 ```sh
-git clone https://github.com/AntonAasvold/lots.git
-cd lots/deploy/demo
+CTID=210 CT_HOSTNAME=lots CT_IP=192.168.1.50/24 CT_GW=192.168.1.1 \
+  LOTS_GIT_REF=feat-lots-logo \
+  PROXMOX_HOST=root@pve ./deploy/demo/create-lxc.sh
+```
+
+Skriptet sätter nesting/keyctl, startar CT, installerar Docker och klonar Lots till `/opt/lots`.
+
+Manuellt i UI istället: Features Nesting + keyctl, ~4 vCPU / 8 GB / 40 GB, DNS → CT:ns IP, öppna 80/443 (eller Cloudflare Tunnel).
+
+## Första gången (Lots i CT)
+
+```sh
+pct enter <CTID>
+cd /opt/lots/deploy/demo
 ./setup.sh lots.example.com 'ett långt lösenord'
 ./reset.sh --build
 ```

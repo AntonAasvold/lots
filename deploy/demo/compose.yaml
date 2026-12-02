@@ -131,7 +131,8 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.3
     restart: unless-stopped
-    command: ["start", "--import-realm"]
+    # start-dev: HTTP without TLS material (TLS terminates at Caddy). Same idea as compose.dev.
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
@@ -141,27 +142,32 @@ services:
       KC_HTTP_PORT: "8080"
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
-      KC_HOSTNAME: ${DEMO_DOMAIN}
+      # Full public URL required when hostname-backchannel-dynamic is true (Keycloak 26).
+      KC_HOSTNAME: ${DEMO_PUBLIC_URL}
       KC_HOSTNAME_STRICT: "false"
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
-      - ./keycloak/lots-realm.json:/opt/keycloak/data/import/lots-realm.json:ro
-      - ../../dev/keycloak/themes:/opt/keycloak/themes:ro
+      # Named volume first; mount an import *directory* (not a file) so Docker never
+      # turns lots-realm.json into a directory inside the volume.
       - keycloak-data:/opt/keycloak/data
+      - ./keycloak/import:/opt/keycloak/data/import:ro
+      - ../../dev/keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
+      # Prefer HTTP realm check (works with start-dev + relative path); fall back to mgmt.
       test:
         [
           "CMD-SHELL",
-          "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'",
+          "(exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /auth/realms/lots HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q lots) || (exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK')",
         ]
       interval: 5s
-      timeout: 5s
-      retries: 36
-      start_period: 60s
+      timeout: 8s
+      retries: 48
+      start_period: 120s
 
   minio:
     image: cleanstart/minio:latest
