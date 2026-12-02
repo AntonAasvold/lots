@@ -1,0 +1,188 @@
+{
+  "realm": "lots",
+  "enabled": true,
+  "displayName": "Lots",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Lots administrator"
+      },
+      {
+        "name": "agent",
+        "description": "Lots agent / handläggare"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "lots-web",
+      "name": "Lots web (SPA)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://127.0.0.1:5173",
+      "baseUrl": "http://127.0.0.1:5173",
+      "redirectUris": [
+        "http://127.0.0.1:5173/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:5173/*##http://localhost:5173/*"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-lots-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "lots-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "lots-api",
+      "name": "Lots API (resource server)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "bearerOnly": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "lots-cli",
+      "name": "Lots CLI / local tests",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "lots-cli-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-lots-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "lots-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "realmRoles": ["admin", "agent"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "agent1",
+      "enabled": true,
+      "email": "agent1@example.com",
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Agent",
+      "realmRoles": ["agent"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "agent1",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "agent2",
+      "enabled": true,
+      "email": "agent2@example.com",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Support",
+      "realmRoles": ["agent"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "agent2",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "agent3",
+      "enabled": true,
+      "email": "agent3@example.com",
+      "emailVerified": true,
+      "firstName": "Kim",
+      "lastName": "Handläggare",
+      "realmRoles": ["agent"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "agent3",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
