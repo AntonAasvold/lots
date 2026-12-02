@@ -131,16 +131,14 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.3
     restart: unless-stopped
-    # HTTP on the Docker network; Caddy terminates TLS. --http-enabled on the
-    # CLI avoids a stuck optimized image that still requires HTTPS certs.
-    command: ["start", "--import-realm", "--http-enabled=true"]
+    # start-dev: HTTP without TLS material (TLS terminates at Caddy). Same idea as compose.dev.
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: lots
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HEALTH_ENABLED: "true"
-      KC_HTTP_ENABLED: "true"
       KC_HTTP_PORT: "8080"
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
