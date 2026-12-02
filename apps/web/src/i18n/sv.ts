@@ -64,6 +64,32 @@ export const sv = {
     high: 'Hög',
     urgent: 'Brådskande',
   },
+
+  ticket: {
+    loading: 'Hämtar ärende…',
+    notFound: 'Ärendet hittades inte.',
+    back: 'Tillbaka',
+    public: 'Publikt',
+    internal: 'Internt',
+    replyMode: 'Svarsläge',
+    publicPlaceholder: 'Skriv ett publikt svar…',
+    internalPlaceholder: 'Skriv en intern anteckning…',
+    send: 'Skicka',
+    sendHint: 'Ctrl+Enter skickar',
+    noMessages: 'Inga meddelanden ännu.',
+    attachments: 'Bilagor',
+    noAttachments: 'Inga bilagor.',
+    timeline: 'Tidslinje',
+    noEvents: 'Inga händelser ännu.',
+    details: 'Detaljer',
+    customer: 'Kund',
+    assignee: 'Tilldelad',
+    unassigned: 'Otilldelad',
+    group: 'Grupp',
+    source: 'Källa',
+    tags: 'Taggar',
+    keyboardHint: 'r svara · i intern · a tilldela mig · s nästa status',
+  },
 } as const;
 
 export type SvMessages = typeof sv;
