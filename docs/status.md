@@ -2,14 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 21)
+## 2026-12-01 (pass 22)
 
 **Gjort**
-- F3-01: Lit-skal med routing, design tokens, `tk-app`/`tk-sidebar`/`tk-topbar`/`tk-notifications`, `sv.ts`, OIDC Authorization Code + PKCE (`oidc-client-ts`), Vite-proxy mot API.
+- F3-02: typad `openapi-fetch`-klient från `agent.yaml`, `TicketStore`-cache och SSE-prenumeration som uppdaterar cachen; `tk-app` använder klienten för `/me` och startar SSE efter inloggning.
 
 **Nästa steg**
-1. Merga öppna PR:er (F0–F3-01).
-2. F3-02: typad API-klient + SSE-dataskikt.
+1. Merga öppna PR:er.
+2. F3-03: kölista (`tk-ticket-list`, filter, sök, `j`/`k`).
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra (implementerat i F3-01).
