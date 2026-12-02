@@ -150,9 +150,10 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
-      # Named volume first; bind-mount the realm file on top so import is not masked.
+      # Named volume first; mount an import *directory* (not a file) so Docker never
+      # turns lots-realm.json into a directory inside the volume.
       - keycloak-data:/opt/keycloak/data
-      - ./keycloak/lots-realm.json:/opt/keycloak/data/import/lots-realm.json:ro
+      - ./keycloak/import:/opt/keycloak/data/import:ro
       - ../../dev/keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       postgres: { condition: service_healthy }
