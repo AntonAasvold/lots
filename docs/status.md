@@ -2,16 +2,13 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 14)
+## 2026-12-01 (pass 15)
 
 **Gjort**
-- F1-08: `npm run seed` – 1 admin, 3 agenter, 2 grupper, 1 API-klient, 20 kunder, 100 ärenden × 3 meddelanden (påhittat).
-- Fas 1 avbockad i PR:er 7–14 (stackade).
+- F2-01: `contracts/common.yaml` + `contracts/agent.yaml` (alla agent-endpoints), riktig `contracts:lint` med swagger-parser och Lots-konventioner (`data`/`next_cursor`, Idempotency-Key på POST).
 
 **Nästa steg**
-1. Granska/merga öppna PR:er (F0 + F1) i nummerordning.
-2. Sätt ADR 0001–0004 till Beslutad.
-3. Uppdrag F2-01: kontrakt agent-API.
+1. F2-02: OIDC-middleware och `GET /me`.
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra.

@@ -40,7 +40,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 ## Fas 2 – Agent-API och inloggning
 
-- [ ] **F2-01 Kontrakt agent-API.** `contracts/agent.yaml` med alla endpoints i SPEC; gemensamma delar (Problem, paginering) i delad fil. `contracts:lint` på riktigt.
+- [x] **F2-01 Kontrakt agent-API.** `contracts/agent.yaml` med alla endpoints i SPEC; gemensamma delar (Problem, paginering) i delad fil. `contracts:lint` på riktigt.
 - [ ] **F2-02 OIDC-middleware.** Validering mot issuerns JWKS, agentuppslag på `issuer + subject`, skapa agent vid första inloggning, `GET /me`.
   *Klart när:* integrationstest med riktig Keycloak-token; fel issuer och utgången token ger 401.
 - [ ] **F2-03 Ärenden: lista och läsa.** `GET /tickets` med köer, filter, sortering, sök och cursor (WRK-01–03), `GET /tickets/{number}`, `GET /tickets/{number}/events`.
