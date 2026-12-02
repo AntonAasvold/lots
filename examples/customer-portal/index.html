@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lots – testportal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f3ee;
+        --ink: #1c1917;
+        --muted: #57534e;
+        --line: #d6d3d1;
+        --accent: #0f766e;
+        --accent-ink: #ecfdf5;
+        --card: #fffdf8;
+        --warn: #9a3412;
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1200px 500px at 10% -10%, #dbece8 0%, transparent 55%),
+          var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+      }
+      main {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 4vw, 2.4rem);
+        margin: 0 0 0.25rem;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        color: var(--muted);
+        margin: 0 0 1.5rem;
+        max-width: 40rem;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 0.25rem;
+      }
+      input, textarea, select, button {
+        font: inherit;
+      }
+      input, textarea, select {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+        background: #fff;
+        color: var(--ink);
+      }
+      textarea { min-height: 5rem; resize: vertical; }
+      .row {
+        display: grid;
+        gap: 0.75rem;
+        grid-template-columns: 1fr;
+        margin-bottom: 0.85rem;
+      }
+      @media (min-width: 720px) {
+        .row.cols-3 { grid-template-columns: 1.4fr 1fr 1fr; }
+        .row.cols-2 { grid-template-columns: 1fr 1fr; }
+      }
+      button {
+        border: 0;
+        border-radius: 0.4rem;
+        padding: 0.55rem 0.9rem;
+        background: var(--accent);
+        color: var(--accent-ink);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.25rem; }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        padding: 1rem 1.1rem;
+        margin-bottom: 1rem;
+      }
+      section h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.1rem;
+      }
+      ul.tickets {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      ul.tickets li {
+        display: grid;
+        gap: 0.25rem;
+        padding: 0.7rem 0;
+        border-top: 1px solid var(--line);
+        cursor: pointer;
+      }
+      ul.tickets li:first-child { border-top: 0; }
+      ul.tickets li:hover { color: var(--accent); }
+      .meta { color: var(--muted); font-size: 0.9rem; }
+      .msg {
+        padding: 0.65rem 0;
+        border-top: 1px solid var(--line);
+      }
+      .msg:first-child { border-top: 0; }
+      .error {
+        color: var(--warn);
+        white-space: pre-wrap;
+        margin: 0.5rem 0 0;
+      }
+      .ok { color: var(--accent); }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Lots testportal</h1>
+      <p class="lede">
+        Simulerar en extern kundportal mot <code>/customer/v1</code>.
+        Använd seed-nyckeln och en kundreferens (t.ex. <code>cust-001</code>).
+        Interna anteckningar ska aldrig synas här.
+      </p>
+
+      <section>
+        <h2>Anslutning</h2>
+        <div class="row cols-3">
+          <div>
+            <label for="baseUrl">API-bas</label>
+            <input id="baseUrl" value="http://127.0.0.1:18080/customer/v1" />
+          </div>
+          <div>
+            <label for="apiKey">API-nyckel</label>
+            <input id="apiKey" type="password" value="tk_live_seed_lotsdemo-secret-value" />
+          </div>
+          <div>
+            <label for="customerRef">Kundreferens</label>
+            <input id="customerRef" value="cust-001" />
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btnSave" type="button" class="secondary">Spara lokalt</button>
+          <button id="btnList" type="button">Hämta ärenden</button>
+        </div>
+        <p id="connStatus" class="meta"></p>
+      </section>
+
+      <section>
+        <h2>Nytt ärende</h2>
+        <div class="row">
+          <div>
+            <label for="subject">Ämne</label>
+            <input id="subject" placeholder="T.ex. Fråga om faktura" />
+          </div>
+          <div>
+            <label for="description">Beskrivning</label>
+            <textarea id="description" placeholder="Vad behöver du hjälp med?"></textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btnCreate" type="button">Skapa ärende</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Ärenden</h2>
+        <ul id="ticketList" class="tickets"></ul>
+        <p id="listEmpty" class="meta">Inga ärenden hämtade ännu.</p>
+      </section>
+
+      <section id="detailSection" hidden>
+        <h2 id="detailTitle">Ärende</h2>
+        <p id="detailMeta" class="meta"></p>
+        <div id="messages"></div>
+        <div class="row" style="margin-top: 1rem">
+          <div>
+            <label for="reply">Svar</label>
+            <textarea id="reply" placeholder="Skriv ett kundsvar…"></textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btnReply" type="button">Skicka svar</button>
+          <button id="btnClose" type="button" class="secondary">Markera som löst</button>
+        </div>
+      </section>
+
+      <p id="error" class="error" hidden></p>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const state = { tickets: [], selectedId: null };
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem('lots-portal');
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved.baseUrl) $('baseUrl').value = saved.baseUrl;
+          if (saved.apiKey) $('apiKey').value = saved.apiKey;
+          if (saved.customerRef) $('customerRef').value = saved.customerRef;
+        } catch {
+          /* ignore */
+        }
+      }
+
+      function saveSettings() {
+        localStorage.setItem(
+          'lots-portal',
+          JSON.stringify({
+            baseUrl: $('baseUrl').value.trim(),
+            apiKey: $('apiKey').value.trim(),
+            customerRef: $('customerRef').value.trim(),
+          }),
+        );
+        $('connStatus').textContent = 'Sparat i webbläsaren.';
+        $('connStatus').className = 'meta ok';
+      }
+
+      function showError(err) {
+        const el = $('error');
+        el.hidden = false;
+        el.textContent = err instanceof Error ? err.message : String(err);
+      }
+
+      function clearError() {
+        $('error').hidden = true;
+        $('error').textContent = '';
+      }
+
+      function idempotencyKey(prefix) {
+        return `${prefix}-${crypto.randomUUID()}`;
+      }
+
+      async function api(path, opts = {}) {
+        clearError();
+        const base = $('baseUrl').value.replace(/\/$/, '');
+        const ref = encodeURIComponent($('customerRef').value.trim());
+        const url = `${base}${path.replace('{ref}', ref)}`;
+        const headers = {
+          Authorization: `Bearer ${$('apiKey').value.trim()}`,
+          ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(opts.idempotent ? { 'Idempotency-Key': idempotencyKey(opts.idempotent) } : {}),
+          ...opts.headers,
+        };
+        const res = await fetch(url, { ...opts, headers });
+        const text = await res.text();
+        let body = null;
+        try {
+          body = text ? JSON.parse(text) : null;
+        } catch {
+          body = text;
+        }
+        if (!res.ok) {
+          const detail =
+            body && typeof body === 'object'
+              ? body.detail || body.title || JSON.stringify(body)
+              : text;
+          throw new Error(`${res.status}: ${detail}`);
+        }
+        return body;
+      }
+
+      function renderList() {
+        const list = $('ticketList');
+        list.innerHTML = '';
+        $('listEmpty').hidden = state.tickets.length > 0;
+        for (const t of state.tickets) {
+          const li = document.createElement('li');
+          li.innerHTML = `<strong>#${t.number} ${escapeHtml(t.subject)}</strong>
+            <span class="meta">${escapeHtml(t.status)} · ${escapeHtml(t.updated_at)}</span>`;
+          li.addEventListener('click', () => openTicket(t.id));
+          list.appendChild(li);
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function assertCustomerSafe(payload) {
+        const raw = JSON.stringify(payload);
+        if (raw.includes('"assignee_id"') || raw.includes('"group_id"') || raw.includes('"internal":true')) {
+          throw new Error('Svaret innehåller interna fält – avbrutet (MSG-02/NFR-03).');
+        }
+      }
+
+      async function refreshList() {
+        const page = await api('/customers/{ref}/tickets');
+        assertCustomerSafe(page);
+        state.tickets = page.data || [];
+        renderList();
+        $('connStatus').textContent = `${state.tickets.length} ärende(n).`;
+        $('connStatus').className = 'meta ok';
+      }
+
+      async function openTicket(id) {
+        state.selectedId = id;
+        const detail = await api(`/customers/{ref}/tickets/${id}`);
+        assertCustomerSafe(detail);
+        $('detailSection').hidden = false;
+        $('detailTitle').textContent = `#${detail.number} ${detail.subject}`;
+        $('detailMeta').textContent = `${detail.status} · uppdaterad ${detail.updated_at}`;
+        const box = $('messages');
+        box.innerHTML = '';
+        for (const m of detail.messages || []) {
+          const div = document.createElement('div');
+          div.className = 'msg';
+          div.innerHTML = `<div class="meta">${escapeHtml(m.author_display_name || m.author_type)} · ${escapeHtml(m.created_at)}</div>
+            <div>${escapeHtml(m.body)}</div>`;
+          box.appendChild(div);
+        }
+      }
+
+      $('btnSave').addEventListener('click', saveSettings);
+      $('btnList').addEventListener('click', () => refreshList().catch(showError));
+      $('btnCreate').addEventListener('click', () => {
+        const subject = $('subject').value.trim();
+        if (!subject) return showError(new Error('Ämne krävs'));
+        api('/customers/{ref}/tickets', {
+          method: 'POST',
+          idempotent: 'portal-create',
+          body: JSON.stringify({
+            subject,
+            description: $('description').value.trim(),
+          }),
+        })
+          .then(async (created) => {
+            assertCustomerSafe(created);
+            $('subject').value = '';
+            $('description').value = '';
+            await refreshList();
+            await openTicket(created.id);
+          })
+          .catch(showError);
+      });
+      $('btnReply').addEventListener('click', () => {
+        if (!state.selectedId) return;
+        const body = $('reply').value.trim();
+        if (!body) return showError(new Error('Svar krävs'));
+        api(`/customers/{ref}/tickets/${state.selectedId}/messages`, {
+          method: 'POST',
+          idempotent: 'portal-reply',
+          body: JSON.stringify({ body }),
+        })
+          .then(async () => {
+            $('reply').value = '';
+            await refreshList();
+            await openTicket(state.selectedId);
+          })
+          .catch(showError);
+      });
+      $('btnClose').addEventListener('click', () => {
+        if (!state.selectedId) return;
+        api(`/customers/{ref}/tickets/${state.selectedId}/close`, {
+          method: 'POST',
+          idempotent: 'portal-close',
+        })
+          .then(async () => {
+            await refreshList();
+            await openTicket(state.selectedId);
+          })
+          .catch(showError);
+      });
+
+      loadSettings();
+    </script>
+  </body>
+</html>

@@ -69,7 +69,9 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 | --- | --- |
 | Interaktiv API-referens (Scalar) | [/docs](/docs) |
 | Integrations OpenAPI | [/api/v1/openapi.json](/api/v1/openapi.json) |
+| Kund OpenAPI | [/customer/v1/openapi.json](/customer/v1/openapi.json) |
 | Agent OpenAPI | [/agent/v1/openapi.json](/agent/v1/openapi.json) |
+| Testportal (lokal demo) | [/portal](/portal) |
 
 - Rate limit: 60 anrop per minut och klient (svar `429` med `Retry-After`).
 - Alla **POST** kräver headern `Idempotency-Key` (samma nyckel + samma body ger samma svar; annan body → `409`).
@@ -78,6 +80,12 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 - Verifiera nyckeln med `GET /api/v1/whoami`.
 - Ärenden: `GET/POST /api/v1/tickets`, `GET/PATCH /api/v1/tickets/{id}`, meddelanden och händelser under samma resurs.
 - Bilagor: `POST /api/v1/tickets/{id}/attachments` ger en signerad uppladdnings-URL (max 25 MB, tillåtna MIME). Filen går direkt till objektlagringen, inte via API:t.
+
+## Kund-API och testportal
+
+Externa portaler anropar `/customer/v1` med API-nyckel (scope `customer`) och kundens `external_ref` i path. Svaren går via kundvyerna – aldrig interna meddelanden, tilldelning eller grupp.
+
+Lokalt: öppna [/portal](/portal) eller kör `npm run portal:demo` (seed-nyckel + t.ex. `cust-001`).
 
 ## Admin: API-klienter
 
