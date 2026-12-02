@@ -16,6 +16,9 @@ export default tseslint.config(
       'e2e/**',
       'playwright-report/**',
       'test-results/**',
+      // Vendored Web Awesome for the Keycloak login theme (not app source).
+      'dev/keycloak/themes/**/resources/webawesome/**',
+      'dev/keycloak/themes/**/resources/js/wa-boot.js',
     ],
   },
   {

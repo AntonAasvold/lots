@@ -24,6 +24,7 @@ export class TkTicketRow extends LitElement {
       background: transparent;
       text-align: left;
       padding: 0.7rem 0.85rem;
+      min-height: 2.75rem;
       cursor: pointer;
       display: grid;
       grid-template-columns: 4.5rem 1fr auto;
@@ -31,6 +32,19 @@ export class TkTicketRow extends LitElement {
       align-items: baseline;
       font: inherit;
       color: inherit;
+    }
+    @media (max-width: 800px) {
+      button {
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+        gap: var(--tk-space-2);
+        padding: 0.85rem 0.75rem;
+      }
+      .right {
+        display: none;
+      }
+      .subject {
+        overflow-wrap: anywhere;
+      }
     }
     button:hover {
       background: color-mix(in srgb, var(--tk-accent-soft) 55%, white);

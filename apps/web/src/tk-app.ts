@@ -39,6 +39,7 @@ export class TkApp extends LitElement {
   @state() private error = '';
   @state() private unreadCount = 0;
   @state() private searchQuery = '';
+  @state() private navOpen = false;
 
   private api: Api | null = null;
   private store = new TicketStore();
@@ -62,6 +63,9 @@ export class TkApp extends LitElement {
     }
     tk-sidebar {
       grid-row: 1 / span 2;
+    }
+    .nav-backdrop {
+      display: none;
     }
     main {
       padding: var(--tk-space-5);
@@ -101,12 +105,46 @@ export class TkApp extends LitElement {
     @media (max-width: 800px) {
       .shell {
         grid-template-columns: 1fr;
-        grid-template-rows: auto var(--tk-topbar-height) 1fr;
+        grid-template-rows: var(--tk-topbar-height) 1fr;
       }
       tk-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 40;
+        width: min(20rem, 86vw);
+        height: 100%;
         grid-row: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--tk-line);
+        border-right: 1px solid var(--tk-line);
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 24px color-mix(in srgb, var(--tk-ink) 12%, transparent);
+      }
+      .shell.nav-open tk-sidebar {
+        transform: translateX(0);
+      }
+      .nav-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        background: color-mix(in srgb, var(--tk-ink) 40%, transparent);
+        cursor: pointer;
+      }
+      .shell.nav-open .nav-backdrop {
+        display: block;
+      }
+      main {
+        padding: var(--tk-space-3);
+      }
+    }
+    @media (min-width: 801px) {
+      .nav-backdrop {
+        display: none !important;
       }
     }
   `;
@@ -131,15 +169,28 @@ export class TkApp extends LitElement {
     this.sse?.close();
     this.unsubscribeStore?.();
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    document.body.style.overflow = '';
     super.disconnectedCallback();
+  }
+
+  override updated(changed: Map<string, unknown>): void {
+    if (changed.has('navOpen')) {
+      document.body.style.overflow = this.navOpen ? 'hidden' : '';
+    }
   }
 
   private onNavigate = (): void => {
     this.path = location.pathname;
+    this.navOpen = false;
     this.requestUpdate();
   };
 
   private onGlobalKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.navOpen) {
+      event.preventDefault();
+      this.navOpen = false;
+      return;
+    }
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
     if (isTypingTarget(event.target, event)) return;
     event.preventDefault();
@@ -309,12 +360,32 @@ export class TkApp extends LitElement {
 
     return html`
       <a class="tk-skip-link" href="#tk-main">${sv.shell.skipToContent}</a>
-      <div class="shell" @tk-search=${this.onSearch}>
-        <tk-sidebar .path=${this.path} .isAdmin=${this.me.role === 'admin'}></tk-sidebar>
+      <div
+        class="shell ${this.navOpen ? 'nav-open' : ''}"
+        @tk-search=${this.onSearch}
+        @tk-toggle-nav=${() => {
+          this.navOpen = !this.navOpen;
+        }}
+      >
+        <button
+          type="button"
+          class="nav-backdrop"
+          tabindex="-1"
+          aria-label=${sv.topbar.closeMenu}
+          @click=${() => {
+            this.navOpen = false;
+          }}
+        ></button>
+        <tk-sidebar
+          id="tk-nav"
+          .path=${this.path}
+          .isAdmin=${this.me.role === 'admin'}
+        ></tk-sidebar>
         <tk-topbar
           .displayName=${this.me.display_name}
           .unreadCount=${this.unreadCount}
           .query=${this.searchQuery}
+          .navOpen=${this.navOpen}
           @tk-sign-out=${() => void this.onSignOut()}
         ></tk-topbar>
         <main id="tk-main">${this.renderMain()}</main>

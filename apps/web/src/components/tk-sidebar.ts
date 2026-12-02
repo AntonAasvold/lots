@@ -19,6 +19,8 @@ export class TkSidebar extends LitElement {
       background: var(--tk-panel);
       border-right: 1px solid var(--tk-line);
       padding: var(--tk-space-5) var(--tk-space-4);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .brand {
       display: grid;
