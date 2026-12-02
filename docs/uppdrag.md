@@ -36,7 +36,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
   *Klart när:* test visar att en fel i outbox-skrivningen rullar tillbaka ändringen.
 - [x] **F1-07 Policyfunktioner.** `canReadTicket`, `canUpdateTicket` m.fl. per aktörstyp (agent, admin, integration, customer) (NFR-01).
   *Klart när:* test: agent utan grupp ser inga ärenden; integrationsklient ser bara egna (INT-05).
-- [ ] **F1-08 Seed.** `npm run seed`: 1 admin, 3 agenter, 2 grupper, 1 API-klient, 20 kunder, 100 ärenden med meddelanden. Påhittat.
+- [x] **F1-08 Seed.** `npm run seed`: 1 admin, 3 agenter, 2 grupper, 1 API-klient, 20 kunder, 100 ärenden med meddelanden. Påhittat.
 
 ## Fas 2 – Agent-API och inloggning
 

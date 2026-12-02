@@ -22,6 +22,7 @@
     "apps/web/src/index.ts",
     "apps/web/test/**/*.ts",
     "db/test/**/*.ts",
-    "modules/*/test-db/**/*.ts"
+    "modules/*/test-db/**/*.ts",
+    "scripts/**/*.ts"
   ]
 }
