@@ -41,6 +41,8 @@ cd /opt/lots/deploy/demo
 
 Öppna URL:en, logga in med gate-lösenordet, sedan Keycloak (`admin` / lösenordet från seed, ofta samma som användarnamn för `agent1`).
 
+Integrations- och kund-API (`/api/v1`, `/customer/v1`) samt `/docs` går **förbi** gate-lösenordet — de skyddas av API-nyckel. Handläggarappen (`/` + `/agent`) kräver fortfarande gate.
+
 > Images på GHCR kan vara privata. Använd `./reset.sh --build` första gången, eller `docker login ghcr.io` och `LOTS_TAG=main` utan `--build`.
 
 ## Checklist före go-live
