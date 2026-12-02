@@ -1,4 +1,5 @@
-# Lots demo front: HTTPS, shared gate password, API + Keycloak + SPA.
+# Lots demo front: shared gate password, API + Keycloak + SPA.
+# DEMO_TLS=http|duckdns → HTTPS on the site address; DEMO_TLS=off → plain HTTP (:80).
 {
 	admin off
 	servers {
@@ -15,7 +16,22 @@
 	}
 }
 
-{$DEMO_DOMAIN} {
+(tls-off) {
+}
+
+(gate_cookie_http) {
+	header Set-Cookie "lots_demo={$DEMO_GATE}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"
+}
+
+(gate_cookie_duckdns) {
+	header Set-Cookie "lots_demo={$DEMO_GATE}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"
+}
+
+(gate_cookie_off) {
+	header Set-Cookie "lots_demo={$DEMO_GATE}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"
+}
+
+{$DEMO_SITE_ADDRESS} {
 	import tls-{$DEMO_TLS:http}
 	encode zstd gzip
 	header -Server
@@ -37,7 +53,7 @@
 			basic_auth {
 				{$DEMO_USER} {$DEMO_PASSWORD_HASH}
 			}
-			header Set-Cookie "lots_demo={$DEMO_GATE}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"
+			import gate_cookie_{$DEMO_TLS:http}
 			redir * / 302
 		}
 	}

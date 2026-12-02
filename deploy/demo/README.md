@@ -68,11 +68,32 @@ Montera NFS/SMB på `BACKUP_DIR` (default `./backups`) och schemalägg:
 15 2 * * * cd /opt/lots/deploy/demo && ./backup.sh >>backups/backup.log 2>&1
 ```
 
-## DuckDNS / annan port
+## HTTP på port 80
+
+När 80 är öppen men du inte vill (eller kan) köra HTTPS:
+
+```sh
+DEMO_PORT=80 ./setup.sh lots.example.duckdns.org 'lösenord'
+./reset.sh --build
+```
+
+Befintlig demo (behåll data) — byt publik URL:
+
+```sh
+cd /opt/lots && git pull
+cd deploy/demo
+DEMO_PORT=80 ./repoint-url.sh
+```
+
+Öppna sedan `http://lots.example.duckdns.org` (gate-lösenordet oförändrat).
+
+## DuckDNS / annan HTTPS-port
 
 ```sh
 DEMO_PORT=8443 DUCKDNS_TOKEN=… ./setup.sh lots.example.duckdns.org 'lösenord'
 ```
+
+Caddy lyssnar fortfarande på 80/443 i containern; `DEMO_PORT` styr den **publika** URL:en (OIDC/Keycloak/web). DNAT/brandvägg måste peka rätt ytterport → 443 (HTTPS) eller 80 (HTTP).
 
 ## Uppdatera
 
