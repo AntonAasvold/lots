@@ -18,11 +18,13 @@
     "db:new": "dbmate new",
     "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @lots/api\" \"npm run dev -w @lots/worker\" \"npm run dev -w @lots/web\"",
     "contracts:lint": "node --import tsx scripts/contracts-lint.ts",
-    "seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts"
+    "seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.57.0",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "@types/swagger-parser": "^4.0.3",

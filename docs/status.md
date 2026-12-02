@@ -2,17 +2,16 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-01 (pass 26)
+## 2026-12-01 (pass 27)
 
 **Gjort**
-- Fixa SPA-inloggning: Keycloak 26 kräver client scope `basic` (ger `sub`); `lots-web` hade `openid` som inte finns.
-- Seed hämtar Keycloak-subjects så agent1 ser sina seedade ärenden efter login.
-- Tidigare i passet: Vite-trädskakning av `tk-app` (`new TkApp()` i `main.ts`).
+- F3-06: Playwright E2E (skapa → svara → lös → stäng) med två agenter och live via SSE.
+- `npm run test:e2e`, global seed-setup, CI-jobb `e2e`.
+- Inloggningsfix (Keycloak `basic`/`sub` + seed-subjects) ligger i F3-05-branchen.
 
 **Nästa steg**
-1. Committa/PR:a inloggningsfixen (realm + seed + main.ts om ej inne).
-2. Merga öppna PR:er.
-3. F3-06: Playwright E2E (skapa → svara → lös → stäng + live).
+1. Merga öppna PR:er (F0–F3).
+2. Fas 4: Integrations-API (F4-01 kontrakt).
 
 **Öppet**
 - Specen: inloggning e-post/lösenord vs OIDC. Förslag: `/login` → Keycloak/Entra (implementerat i F3-01).
