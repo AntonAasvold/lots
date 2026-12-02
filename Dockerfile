@@ -22,6 +22,7 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/worker/package.json ./apps/worker/package.json
 COPY apps/web/package.json ./apps/web/package.json
+COPY modules/common/package.json ./modules/common/package.json
 COPY modules/identity/package.json ./modules/identity/package.json
 COPY modules/customers/package.json ./modules/customers/package.json
 COPY modules/tickets/package.json ./modules/tickets/package.json

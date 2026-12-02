@@ -25,7 +25,7 @@ Specens åtta faser nedbrutna i uppdrag. Ett uppdrag = en branch = en PR. Ta dem
 
 ## Fas 1 – Datamodell och domän
 
-- [ ] **F1-01 Identity och customers.** Migreringar för `identity.agents`, `groups`, `group_members`, `customers.customers` (unik på `api_client_id, external_ref`). Id-generator med prefix i en gemensam modul.
+- [x] **F1-01 Identity och customers.** Migreringar för `identity.agents`, `groups`, `group_members`, `customers.customers` (unik på `api_client_id, external_ref`). Id-generator med prefix i en gemensam modul.
 - [ ] **F1-02 Tickets-tabeller.** `tickets.tickets` (sekvens för `number` från 10001), `messages`, `attachments`, `ticket_events`, `notifications`, `outbox`, enums (TCK-01–03, MSG-01–03). Index för köer (NFR-07). Triggers för `updated_at`, `search` och `NOTIFY ticket_changed`. Rollen saknar UPDATE/DELETE på `messages` och `ticket_events`.
 - [ ] **F1-03 Integrations-tabeller.** `api_clients`, `webhook_endpoints`, `webhook_deliveries`, `inbox`, `idempotency_keys`, `integrations.outbox`.
 - [ ] **F1-04 Kundvyer.** `customer_tickets` med kundvänlig status och `customer_messages` utan interna meddelanden (NFR-03).
