@@ -19,6 +19,7 @@ export { createRateLimiter, type RateLimitResult } from './rate-limit.ts';
 export {
   findIdempotency,
   hashRequestBody,
+  purgeExpiredIdempotencyKeys,
   saveIdempotency,
   type IdempotencyRecord,
 } from './idempotency.ts';

@@ -62,3 +62,19 @@ export async function saveIdempotency(
     [apiClientId, key, requestHash, JSON.stringify(payload)],
   );
 }
+
+/** Delete integration idempotency rows older than `maxAgeHours` (default 24). */
+export async function purgeExpiredIdempotencyKeys(
+  client: SqlClient,
+  opts: { maxAgeHours?: number; now?: Date } = {},
+): Promise<{ deleted: number }> {
+  const hours = Math.max(opts.maxAgeHours ?? 24, 1);
+  const now = opts.now ?? new Date();
+  const cutoff = new Date(now.getTime() - hours * 60 * 60 * 1000);
+  const result = await client.query(
+    `delete from integrations.idempotency_keys
+      where created_at < $1::timestamptz`,
+    [cutoff.toISOString()],
+  );
+  return { deleted: Number(result.rowCount ?? 0) };
+}

@@ -82,4 +82,10 @@ export {
   type OutboxRow,
 } from './outbox.ts';
 
+export {
+  autoCloseResolvedTicketsOnce,
+  purgeExpiredTicketIdempotencyKeys,
+  type AutoCloseOptions,
+} from './jobs.ts';
+
 
