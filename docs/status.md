@@ -2,14 +2,14 @@
 
 Läses i början och uppdateras i slutet av varje arbetspass. Här står bara det senaste passet, med nästa steg och det som är öppet.
 
-## 2026-12-02 (pass 50)
+## 2026-12-02 (pass 51)
 
 **Gjort**
-- Web-Docker inkluderar användarhandboken (`.dockerignore` + Dockerfile).
-- MSG-05: `…/attachments/{id}/complete` sätter `pending` → `ready` (agent-, integrations- och kund-API).
+- Keycloak-login tema `lots` (färger/typografi som webben, svenska som standardspråk).
+- Monteras i `compose.dev.yaml` och `deploy/demo/compose.yaml`; realm sätter `loginTheme: lots`.
 
 **Nästa steg**
-1. Merga öppna PR:er (#31–#50).
+1. Merga öppna PR:er (#31–#51).
 2. Ev. byt grupp i UI; avgör kategorier vs taggar.
 
 **Öppet**
