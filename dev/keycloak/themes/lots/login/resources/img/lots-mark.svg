@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" role="img" aria-label="Lots">
+  <rect x="0" y="8" width="56" height="56" rx="12" fill="#0f6b5c"/>
+  <path d="M16 22h10v28H16V22zm18 0h10v18.2c0 4.1 2.1 6.5 5.8 6.5s5.8-2.4 5.8-6.5V22h10v18.8c0 9.1-5.2 14.7-15.8 14.7S34 49.9 34 40.8V22z" fill="#ffffff"/>
+  <text x="72" y="50" font-family="Avenir Next, Segoe UI, Helvetica Neue, sans-serif" font-size="40" font-weight="700" fill="#13212b">Lots</text>
+</svg>
