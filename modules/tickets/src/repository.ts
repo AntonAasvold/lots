@@ -275,6 +275,101 @@ export async function insertMessageWithEventAndOutbox(
   };
 }
 
+export type CreateAttachmentInput = {
+  /** Optional fixed id (att_…); generated when omitted. */
+  id?: string;
+  ticket_id: string;
+  message_id?: string | null;
+  storage_key: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  status?: 'pending' | 'ready';
+  uploaded_by_type: 'agent' | 'customer' | 'system' | 'integration';
+  actor_id?: string | null;
+};
+
+export type CreatedAttachment = {
+  id: string;
+  ticket_id: string;
+  message_id: string | null;
+  storage_key: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  status: string;
+  created_at: string;
+};
+
+/** Persist a pending/ready attachment + ticket_events + outbox (INT-01 / NFR-10). */
+export async function insertAttachmentWithEventAndOutbox(
+  client: SqlClient,
+  input: CreateAttachmentInput,
+  hooks: TicketWriteHooks = {},
+): Promise<CreatedAttachment> {
+  const id = input.id ?? createId('att');
+  const status = input.status ?? 'pending';
+  const inserted = await client.query(
+    `insert into tickets.attachments
+       (id, ticket_id, message_id, storage_key, filename, mime_type, size_bytes, status, uploaded_by_type)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     returning id, ticket_id, message_id, storage_key, filename, mime_type, size_bytes, status, created_at`,
+    [
+      id,
+      input.ticket_id,
+      input.message_id ?? null,
+      input.storage_key,
+      input.filename,
+      input.mime_type,
+      input.size_bytes,
+      status,
+      input.uploaded_by_type,
+    ],
+  );
+  const row = inserted.rows[0];
+  if (!row) throw new Error('attachment insert returned no row');
+
+  await client.query(
+    `insert into tickets.ticket_events (ticket_id, type, actor_type, actor_id, data)
+     values ($1, 'attachment.created', $2, $3, $4::jsonb)`,
+    [
+      input.ticket_id,
+      input.uploaded_by_type,
+      input.actor_id ?? null,
+      JSON.stringify({
+        attachment_id: id,
+        filename: input.filename,
+        mime_type: input.mime_type,
+        size_bytes: input.size_bytes,
+        status,
+      }),
+    ],
+  );
+
+  await (hooks.writeOutbox ?? defaultWriteOutbox)(client, {
+    id: createId('evt'),
+    type: 'attachment.created',
+    subject: input.ticket_id,
+    data: {
+      ticket_id: input.ticket_id,
+      attachment_id: id,
+      status,
+    },
+  });
+
+  return {
+    id: String(row.id),
+    ticket_id: String(row.ticket_id),
+    message_id: row.message_id == null ? null : String(row.message_id),
+    storage_key: String(row.storage_key),
+    filename: String(row.filename),
+    mime_type: String(row.mime_type),
+    size_bytes: Number(row.size_bytes),
+    status: String(row.status),
+    created_at: new Date(String(row.created_at)).toISOString(),
+  };
+}
+
 export async function withTransaction<T>(
   client: SqlClient & { query: SqlClient['query'] },
   fn: (tx: SqlClient) => Promise<T>,

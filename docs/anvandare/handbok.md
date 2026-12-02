@@ -77,6 +77,7 @@ Authorization: Bearer tk_live_<prefix>_<hemlighet>
 - Seedad demonyckel (endast lokalt) skrivs ut av `npm run seed`, t.ex. `tk_live_seed_lotsdemo-secret-value`.
 - Verifiera nyckeln med `GET /api/v1/whoami`.
 - Ärenden: `GET/POST /api/v1/tickets`, `GET/PATCH /api/v1/tickets/{id}`, meddelanden och händelser under samma resurs.
+- Bilagor: `POST /api/v1/tickets/{id}/attachments` ger en signerad uppladdnings-URL (max 25 MB, tillåtna MIME). Filen går direkt till objektlagringen, inte via API:t.
 
 ## Behörighet
 
