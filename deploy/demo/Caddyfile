@@ -36,8 +36,9 @@
 	encode zstd gzip
 	header -Server
 
-	# Keycloak (relative path /auth) and health probes stay reachable without the gate.
-	@open path /healthz /readyz /auth /auth/*
+	# Public without gate: Keycloak, health, and machine APIs (own auth via API key).
+	# Handläggar-SPA (/agent) and static UI stay behind the shared gate password.
+	@open path /healthz /readyz /auth /auth/* /api /api/* /customer /customer/* /docs /docs/* /openapi.yaml /contracts /contracts/* /portal /portal/*
 	handle @open {
 		@kc path /auth /auth/*
 		handle @kc {
@@ -60,7 +61,7 @@
 
 	@signedIn header Cookie *lots_demo={$DEMO_GATE}*
 	handle @signedIn {
-		@api path /agent/* /api/* /customer/* /docs /openapi.yaml /healthz /readyz
+		@api path /agent /agent/*
 		handle @api {
 			reverse_proxy api:8080
 		}
