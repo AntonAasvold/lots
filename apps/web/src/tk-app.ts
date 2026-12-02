@@ -84,6 +84,20 @@ export class TkApp extends LitElement {
       min-height: 100vh;
       color: var(--tk-ink-muted);
     }
+    .tk-skip-link {
+      position: absolute;
+      left: var(--tk-space-3);
+      top: -3rem;
+      z-index: 1000;
+      padding: var(--tk-space-2) var(--tk-space-3);
+      background: var(--tk-panel);
+      color: var(--tk-ink);
+      border: 1px solid var(--tk-line);
+      border-radius: var(--tk-radius);
+    }
+    .tk-skip-link:focus {
+      top: var(--tk-space-3);
+    }
     @media (max-width: 800px) {
       .shell {
         grid-template-columns: 1fr;
@@ -293,6 +307,7 @@ export class TkApp extends LitElement {
     }
 
     return html`
+      <a class="tk-skip-link" href="#tk-main">${sv.shell.skipToContent}</a>
       <div class="shell" @tk-search=${this.onSearch}>
         <tk-sidebar .path=${this.path} .isAdmin=${this.me.role === 'admin'}></tk-sidebar>
         <tk-topbar
@@ -301,7 +316,7 @@ export class TkApp extends LitElement {
           .query=${this.searchQuery}
           @tk-sign-out=${() => void this.onSignOut()}
         ></tk-topbar>
-        <main>${this.renderMain()}</main>
+        <main id="tk-main">${this.renderMain()}</main>
       </div>
     `;
   }

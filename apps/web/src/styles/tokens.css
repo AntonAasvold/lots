@@ -52,3 +52,39 @@ a {
 button {
   font: inherit;
 }
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tk-focus);
+  outline-offset: 2px;
+}
+
+.tk-skip-link {
+  position: absolute;
+  left: var(--tk-space-3);
+  top: -3rem;
+  z-index: 1000;
+  padding: var(--tk-space-2) var(--tk-space-3);
+  background: var(--tk-panel);
+  color: var(--tk-ink);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius);
+}
+
+.tk-skip-link:focus {
+  top: var(--tk-space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

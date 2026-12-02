@@ -85,6 +85,7 @@ export const sv = {
   shell: {
     loading: 'Laddar…',
     unauthorized: 'Du är inte inloggad.',
+    skipToContent: 'Hoppa till innehållet',
     placeholderQueue: 'Kölistan kommer i nästa steg.',
     placeholderTicket: 'Ärendevyn kommer i nästa steg.',
     placeholderCustomer: 'Kundvyn kommer i nästa steg.',
